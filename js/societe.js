@@ -144,12 +144,13 @@ Soc.reply = function (S, m, k) {
 };
 
 /* ---------- Horloge ------------------------------------------------------------------------------ */
+const ouv = S => !root.Prog || root.Prog.open(S, 'fn', 'mouv'); // on ne défile pas dans un hameau
 Soc.day = function (S, d) { // d : jour du mois, 1 à 30
   if (!S.soc) return; const y = Soc.year(S);
   if (S.soc._cal !== S.t) { S.soc._cal = S.t; S.soc._today = Soc.calendar(S).filter(c => c.m === S.month); }
   for (const c of S.soc._today) if (c.d === d && (c.fete || S.soc.hol[c.h.id] >= 0)) { const h = c.h, off = c.off; if (h.left) S.tmods.push({ n: h.n, m: h.left, left: 1 });
     if (h.id === 'nation' && off) { const q = Soc.NAT[S.soc.nat], cost = Math.round(q.c * S.pop); S.econ.cash -= cost; S.econ.Ibac += cost * .7; S.tmods.push({ n: 'Fête nationale', m: { sat: q.sat, tour: q.tour }, left: 2 }); S.soc.id = S.soc.id.map(x => x * .95); }
-    if (h.id === 'travail') { const m = { k: 'emploi', J: .55 + .3 * Soc.level(S, 'emploi'), F: 0, id0: .25, days: [], org: 'syndicats', n: 'Fête du Travail', sl: 'Bon muguet, bons salaires', on: true, mai: 1 }; const s = Soc.turnout(S, m, { fete: 1 }).share, N = Math.max(8, Math.round(S.pop * s)); const D1 = { t: S.t, d, N, int: N, syn: Math.round(N * Soc.PRM.ratio), s, rain: false, inc: false }; m.days.push(D1); m.last = D1; Soc.on && Soc.on('manif', S, m, D1); }
+    if (h.id === 'travail' && ouv(S)) { const m = { k: 'emploi', J: .55 + .3 * Soc.level(S, 'emploi'), F: 0, id0: .25, days: [], org: 'syndicats', n: 'Fête du Travail', sl: 'Bon muguet, bons salaires', on: true, mai: 1 }; const s = Soc.turnout(S, m, { fete: 1 }).share, N = Math.max(8, Math.round(S.pop * s)); const D1 = { t: S.t, d, N, int: N, syn: Math.round(N * Soc.PRM.ratio), s, rain: false, inc: false }; m.days.push(D1); m.last = D1; Soc.on && Soc.on('manif', S, m, D1); }
     Soc.on && Soc.on('fete', S, h, off); }
   for (const m of S.soc.list.slice()) if (m.on && !(m.pause > S.t)) { m.next--; if (m.next <= 0) { Soc.act(S, m, d); m.next = Math.max(4, Math.round((m.org === 'collectif' ? 7 : Soc.PRM.gap) * (.6 + .8 * Math.random()))); const l = m.days.slice(-2); if (m.days.length >= 2 && (l.every(x => x.s < .0034) || l.every(x => x.N < 3)) || m.days.length > 26) Soc.end(S, m, 'usure'); } }
 };
@@ -162,7 +163,7 @@ Soc.month = function (S) {
   for (const k in A) { A[k].x *= .93; if (A[k].x < .02) { A[k].x = 0; } } Q.eff *= .985; Q.id = Q.id.map(x => x * .975);
   for (const m of Q.list) { m.J += (Soc.level(S, m.k) - m.J) * .26; }
   // Naissance d'un mouvement : la participation attendue doit valoir le déplacement
-  if (Q.list.length < 2 && S.t > 6) for (const k in Soc.MOTIFS) { const J = Soc.level(S, k), a = A[k]; if (J < .7 || Q.list.some(m => m.k === k) || (a && a.cool > S.t)) continue; const probe = { k, J, F: 0, id0: 0, days: [], org: Soc.MOTIFS[k].org }, s = Soc.turnout(S, probe, { n: 1500 }).share; if (s > .003 && Math.random() < clamp(s * 45, .08, .85)) { const m = Soc.start(S, k); m.next = 2 + Math.floor(Math.random() * 6); root.City && City.say(S, (m.org === 'syndicats' ? "L'intersyndicale appelle" : 'Un collectif citoyen appelle') + ' à manifester. Motif : ' + m.n.toLowerCase() + '.', 'soc'); if (s > .008) { S.queue.push({ k: 'manif', id: m.id }); Soc.on && Soc.on('popup'); } if (Q.list.length >= 2) break; } }
+  if (Q.list.length < 2 && S.t > 6 && ouv(S)) for (const k in Soc.MOTIFS) { const J = Soc.level(S, k), a = A[k]; if (J < .7 || Q.list.some(m => m.k === k) || (a && a.cool > S.t)) continue; const probe = { k, J, F: 0, id0: 0, days: [], org: Soc.MOTIFS[k].org }, s = Soc.turnout(S, probe, { n: 1500 }).share; if (s > .003 && Math.random() < clamp(s * 45, .08, .85)) { const m = Soc.start(S, k); m.next = 2 + Math.floor(Math.random() * 6); root.City && City.say(S, (m.org === 'syndicats' ? "L'intersyndicale appelle" : 'Un collectif citoyen appelle') + ' à manifester. Motif : ' + m.n.toLowerCase() + '.', 'soc'); if (s > .008) { S.queue.push({ k: 'manif', id: m.id }); Soc.on && Soc.on('popup'); } if (Q.list.length >= 2) break; } }
   // Grèves et cortèges : heures perdues, un peu de désorganisation autour
   const lost = (Q._jint || 0) / Math.max(1, o.L * 21); Q.jint = lost; Q._jint = 0; Q.hist.push(Math.round(lost * o.L * 21)); if (Q.hist.length > 24) Q.hist.shift(); if (lost > .0002) S.tmods.push({ n: 'Grèves et cortèges', m: { tfp: -Math.min(.05, lost * 1.8), tour: -Math.min(.12, lost * 3) }, left: 1 });
   if (Q.list.length) { const s = Math.max(...Q.list.map(m => m.last ? m.last.s : 0)); Q.street = s; for (const c of S.cantons) if (c.rep) c.rep.loy = clamp(c.rep.loy - s * 45, 0, 100); } else Q.street = (Q.street || 0) * .6;

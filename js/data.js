@@ -159,10 +159,10 @@ D.CITIES = {
    Les équations sont les mêmes à tous les niveaux. Changent : la caisse et la dette de départ,
    l'ampleur des chocs, l'agressivité des rivales, la dotation et la méfiance des prêteurs.        */
 D.DIFF = {
-  promenade:   { n: 'Promenade', d: 'Caisse pleine, conjoncture calme, rivales peu entreprenantes. Pour découvrir.', cash: 9000, debt: 0, vol: .6, agr: .5, dot: 1.6, cred: 0 },
-  equilibre:   { n: 'Équilibre', d: 'Une gestion attentive suffit à prospérer.', cash: 7000, debt: 0, vol: .85, agr: .8, dot: 1.2, cred: 0 },
-  exigeant:    { n: 'Exigeant', d: 'Une dette héritée, des rivales actives, de vraies récessions. Chaque choix coûte.', cash: 5000, debt: .15, vol: 1.15, agr: 1.1, dot: 1, cred: .002 },
-  impitoyable: { n: 'Impitoyable', d: 'Caisses presque vides, dette lourde, prêteurs méfiants, rivales offensives.', cash: 3200, debt: .40, vol: 1.6, agr: 1.6, dot: .6, cred: .008 }
+  promenade:   { n: 'Promenade', d: 'Caisse pleine, conjoncture calme, rivales peu entreprenantes. Pour découvrir.', cash: 4200, debt: 0, vol: .6, agr: .5, dot: 1.6, cred: 0 },
+  equilibre:   { n: 'Équilibre', d: 'Une gestion attentive suffit à prospérer.', cash: 3200, debt: 0, vol: .85, agr: .8, dot: 1.2, cred: 0 },
+  exigeant:    { n: 'Exigeant', d: 'Une dette héritée, des rivales actives, de vraies récessions. Chaque choix coûte.', cash: 2400, debt: .15, vol: 1.15, agr: 1.1, dot: 1, cred: .002 },
+  impitoyable: { n: 'Impitoyable', d: 'Caisses presque vides, dette lourde, prêteurs méfiants, rivales offensives.', cash: 1700, debt: .40, vol: 1.6, agr: 1.6, dot: .6, cred: .008 }
 };
 
 /* ---------- Événements ---------------------------------------------------------------------------
@@ -201,11 +201,15 @@ D.EVENTS = [
 
 /* ---------- Objectifs --------------------------------------------------------------------------- */
 D.QUESTS = [
-  { n: 'Premiers pas', d: "Tracez des zones de maisons le long d'une rue.", g: S => S.stats.zoned, t: 6, r: 300 },
+  { n: 'Premiers pas', d: "Tracez des zones de maisons le long d'une rue.", g: S => S.stats.zoned, t: 6, r: 200 },
+  { n: 'On s\'installe', d: 'Atteignez 110 habitants : ouvrez des terrains à bâtir et des emplois.', g: S => S.pop, t: 110, r: 250 },
+  { n: 'La main verte', d: 'Plantez 15 arbres ou parterres de fleurs.', g: S => S.stats.planted, t: 15, r: 200 },
+  { n: 'Se présenter', d: 'Organisez une rencontre avec les cités voisines.', g: S => S.riv && S.riv.ren && S.riv.ren.st === 2 ? 1 : 0, t: 1, r: 300 },
   { n: 'Tableau noir', d: 'Construisez une école.', g: S => S.count('ecole'), t: 1, r: 400 },
-  { n: 'Travail et pain', d: 'Atteignez 700 habitants.', g: S => S.pop, t: 700, r: 600 },
-  { n: 'La main verte', d: 'Plantez 15 arbres ou parterres de fleurs.', g: S => S.stats.planted, t: 15, r: 300 },
+  { n: 'Eau et lumière', d: "Le puits et la vieille ligne ne suffiront plus : construisez un château d'eau et une source d'électricité.", g: S => Math.min(1, S.count('chateaudeau') + S.count('epuration')) + Math.min(1, S.count('eolienne') + S.count('solaire') + S.count('charbon')), t: 2, r: 400 },
   { n: 'Laffer aurait aimé', d: "Ouvrez l'onglet Budget et modifiez un impôt.", g: S => S.stats.reforms, t: 1, r: 300 },
+  { n: 'Un vrai village', d: 'Atteignez 250 habitants.', g: S => S.pop, t: 250, r: 400 },
+  { n: 'Travail et pain', d: 'Atteignez 700 habitants.', g: S => S.pop, t: 700, r: 600 },
   { n: 'Bon voisinage', d: 'Signez un accord de libre-échange.', g: S => S.econ.partners.filter(j => j.deal).length, t: 1, r: 700 },
   { n: 'Un nouveau canton', d: 'Rattachez un deuxième canton à la cité.', g: S => S.cantons.filter(c => c.on).length, t: 2, r: 900 },
   { n: 'Carte postale', d: 'Accueillez 3 000 nuitées en un mois.', g: S => S.econ.out ? S.econ.out.nights : 0, t: 3000, r: 1000 },
@@ -220,6 +224,8 @@ D.QUESTS = [
   { n: 'Merveille', d: 'Construisez la Tour Florale.', g: S => S.count('tour'), t: 1, r: 8000 },
   { n: 'Cité-État', d: 'Atteignez 20 000 habitants.', g: S => S.pop, t: 20000, r: 15000 }
 ];
+/* Ordre des objectifs avant les paliers : sert à reprendre une ancienne partie au bon endroit */
+D.QUESTS0 = ['Premiers pas', 'Tableau noir', 'Travail et pain', 'La main verte', 'Laffer aurait aimé', 'Bon voisinage', 'Un nouveau canton', 'Carte postale', 'La Charte', 'Majorité', 'Dans le trio de tête', 'Plein emploi', 'Cité du savoir', 'Air pur', 'Prospérité partagée', 'Première de l\'Archipel', 'Merveille', 'Cité-État'];
 D.NAMES = ['Florin-sur-Mer', 'Pétalia', 'Belleflore', 'Port-Pivoine', 'Mirabelle', 'Fleurance', 'Corolline'];
 D.MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 D.SEASONS = ['Printemps', 'Été', 'Automne', 'Hiver'];

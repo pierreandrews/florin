@@ -43,7 +43,7 @@ kbd{font:700 14px/1 var(--pix);display:inline-grid;place-items:center;min-width:
 .bub::after{content:'';position:absolute;left:50%;bottom:-8px;width:8px;height:8px;margin-left:-4px;background:#fff;box-shadow:2px 2px 0 0 var(--ink);transform:rotate(45deg) scale(.8)}
 #pvd{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(820px,calc(100vw - 28px));max-height:min(62vh,560px);overflow:auto;padding:14px 16px;display:flex;gap:16px;cursor:default}
 #pvd .po .pt{box-shadow:0 0 0 3px var(--ink);width:96px;height:96px}
-#pvd .bd{flex:1;min-width:0}
+#pvd .bd{flex:1;min-width:0;background:none}
 .nm{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 .nm b{font:700 18px/1.1 var(--pix)}
 .nm span{color:var(--mut);font-size:13px}
@@ -95,3 +95,12 @@ kbd{font:700 14px/1 var(--pix);display:inline-grid;place-items:center;min-width:
 #pvr{top:152px;width:max-content;max-width:calc(100vw - 24px);font-size:14px;padding:7px 12px}}
 @media (max-height:560px){#pvd{max-height:74vh}.pvq{display:none}}
 @media (prefers-reduced-motion:reduce){#pvr,#pvn,.amb i{transition:none}}
+
+/* Négociations : sujet, contexte, avis de chaque maire */
+.sj{display:block;font-weight:700;color:var(--mut);letter-spacing:0;margin:0 0 5px}
+.ctx{margin:7px 0 10px;padding-left:10px;border-left:3px solid var(--yel);font-size:14px;line-height:1.4}
+.tpos{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tpos span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 7px;min-width:68px;background:#f1ecf7;font-size:12.5px;line-height:1.15}
+.tpos span.g{background:#d9f2df}.tpos span.r{background:#fbd9dd}.tpos span.y{background:#fdeebf}
+.tpos .pt,.g4.rel .pt{box-shadow:0 0 0 2px var(--ink)}
+.g4.rel{justify-content:center;gap:10px}.g4.rel span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:84px;text-align:center}.g4.rel b{margin:0}

@@ -157,6 +157,9 @@ function overlay() {
   }
   G.setOverlay(ov); Sc.ovm = th || Sc.view === 'cantons' ? 2 : 1;
 }
+const voirie = () => { roads(); st.rl = []; for (let i = 0; i < N; i++) if (S.road[i]) st.rl.push(i); st.aero = S.count('aeroport'); dR = false; dB = true; lastB = -9; };
+/* La liste de ce qui est posé, à jour même si rien n'a encore été dessiné (obstacles, scènes à pied) */
+Sc.pret = function () { if (!S) return; if (dR) voirie(); if (dB) { statics(); dB = false; lastB = Sc.time; } };
 Sc.dirty = function (all) { dB = true; if (all) dR = true; ovKey = ''; };
 
 /* ---------- Entrée et boucle ----------------------------------------------------------------- */
@@ -168,7 +171,7 @@ Sc.frame = function (dt, speed) {
   const c = G.cam, g = Sc.goal, k = 1 - Math.exp(-dt * 9); g.x = clamp(g.x, 1, 63); g.z = clamp(g.z, 1, 63); g.view = clamp(g.view, 6.5, 62); c.x = lerp(c.x, g.x, k); c.z = lerp(c.z, g.z, k); c.view = lerp(c.view, g.view, k); c.yaw = lerp(c.yaw, g.yaw, 1 - Math.exp(-dt * 7)); if (Math.abs(c.yaw - g.yaw) < .001) c.yaw = g.yaw;
   if (Sc.nuit > 0) { const w = Sc.tod > .86 || Sc.tod < .10; if (!w && Sc.dayCycle) Sc.tod = (Sc.tod + dt * .16) % 1; else Sc.nuit -= dt; } else if (Sc.dayCycle && Sc.hour != null) { const w = todH(Sc.hour), gap = (w - Sc.tod + 1) % 1; Sc.tod = gap < .02 || gap > .98 ? w : (Sc.tod + Math.min(gap, dt * .16)) % 1; } else if (Sc.dayCycle && speed > 0) { const nightish = Sc.tod > .80 || Sc.tod < .24; Sc.tod = (Sc.tod + dt / (nightish ? 95 : 260)) % 1; } G.env.tod = Sc.fixTod != null ? Sc.fixTod : Sc.tod; G.env.season = (((S.t + S.day / 30 + 10) % 12) / 3); if (Sc.fixSeason != null) G.env.season = Sc.fixSeason;
   wnext -= dt * (speed > 0 ? 1 : 0); if (wnext < 0) { wgoal = wgoal ? 0 : Math.random() < (S.season === 1 ? .25 : .5) ? 1 : 0; wnext = wgoal ? 18 + Math.random() * 16 : 50 + Math.random() * 80; } wx += (wgoal - wx) * Math.min(1, dt * .25); G.env.weather = Sc.noRain ? 0 : wx;
-  if (dR) { roads(); st.rl = []; for (let i = 0; i < N; i++) if (S.road[i]) st.rl.push(i); st.aero = S.count('aeroport'); dR = false; dB = true; lastB = -9; }
+  if (dR) voirie();
   if (dB && Sc.time - lastB > .12) { statics(); dB = false; lastB = Sc.time; } const key = Sc.view + '|' + Sc.zoning + '|' + (Sc.radius ? Sc.radius.x + ',' + Sc.radius.z + ',' + Sc.radius.r : '') + '|' + S.t; if (key !== ovKey) { overlay(); ovKey = key; }
   G.env.ov = G.fp.on ? 0 : Sc.ovm || 1; life(Math.min(dt, .05) * (G.fp.on ? 1 : speed > 0 ? Math.min(speed, 2) * .5 + .5 : .0)); G.render(Sc.time);
 };

@@ -11,13 +11,13 @@ const O = S => S.econ.out;
 
 /* ============================ Âges ======================================================== */
 D.AGES = [null,
-  { n: 'Le Bourg', d: 'Un hôtel de ville, quelques rues, des champs. Apprenez à loger, nourrir et instruire.', need: 3, goals: [
-    { n: '650 habitants', g: S => frac(S.pop, 650), v: S => num(S.pop) },
+  { n: 'Le Hameau', d: 'Une petite mairie, une rue, des champs. Apprenez à loger, nourrir et instruire.', need: 3, goals: [
+    { n: '400 habitants', key: 1, d: 'Ouvrez des terrains et des emplois : il en faut 400 pour devenir un bourg.', g: S => frac(S.pop, 400), v: S => num(S.pop) },
     { n: 'Trois services de proximité', d: 'École, soins, sécurité, bibliothèque…', g: S => frac(['ecole', 'creche', 'biblio', 'dispensaire', 'police', 'pompiers', 'marche'].filter(k => S.count(k)).length, 3), v: S => ['ecole', 'creche', 'biblio', 'dispensaire', 'police', 'pompiers', 'marche'].filter(k => S.count(k)).length + ' sur 3' },
     { n: 'Une première réforme', d: 'Changez une règle dans « Budget et règles ».', g: S => S.stats.reforms ? 1 : 0, v: S => S.stats.reforms ? 'faite' : 'à faire' },
     { n: '25 plantations', g: S => frac(S.stats.planted, 25), v: S => num(S.stats.planted) },
     { n: 'Un bain de foule', d: 'Descendez dans la rue et parlez à cinq habitants.', g: S => frac(S.dis ? S.dis.nt : 0, 5), v: S => (S.dis ? S.dis.nt : 0) + ' sur 5' }] },
-  { n: 'La Ville', d: 'Des quartiers, des voisins, des colères. On emprunte, on commerce, on rend des comptes.', need: 4, goals: [
+  { n: 'Le Bourg', d: 'Des quartiers, des voisins, des colères. On emprunte, on commerce, on rend des comptes.', need: 4, goals: [
     { n: '1 500 habitants', g: S => frac(S.pop, 1500), v: S => num(S.pop) },
     { n: 'Deux cantons', key: 1, d: 'Rattachez-en un depuis « Cantons ». Sans eux, pas de Conseil.', g: S => frac(S.cantons.filter(c => c.on).length, 2), v: S => S.cantons.filter(c => c.on).length + ' sur 2' },
     { n: 'Un accord avec une rivale', g: S => S.econ.partners.some(j => j.deal || j.pacts) ? 1 : 0, v: S => S.econ.partners.some(j => j.deal || j.pacts) ? 'signé' : 'aucun' },
@@ -43,12 +43,7 @@ D.AGES = [null,
   { n: 'L\'Âge d\'or', d: 'La cité que l\'on raconte. Plus d\'étape à franchir : il reste une œuvre à soigner.', need: 99, goals: [
     { n: '20 000 habitants', g: S => frac(S.pop, 20000), v: S => num(S.pop) }, { n: 'Tour Florale', g: S => S.count('tour'), v: S => S.count('tour') ? 'bâtie' : 'à bâtir' }, { n: 'Herbier complet', g: S => frac(Object.keys(S.prog.herb).length, D.HERB.length), v: S => Object.keys(S.prog.herb).length + ' sur ' + D.HERB.length },
     { n: 'Fleur de la cité à 80', g: S => frac(P.legacy(S).t, 80), v: S => num(P.legacy(S).t) + ' sur 100' }] }];
-/* Ce que chaque âge ouvre */
-P.PAN = { chemin: 1, budget: 1, eco: 1, societe: 1, journal: 1, options: 1, aide: 1, dette: 2, voisins: 2, cantons: 2, rue: 2, labo: 2, conseil: 3, filieres: 3, projets: 3 };
-P.SLI = { ir: 1, tva: 1, fonc: 1, fEdu: 1, fSante: 1, fSecu: 1, fCulture: 1, fEntretien: 1, rsa: 1, smic: 1, prog: 2, cot: 2, is: 2, sejour: 2, chom: 2, retr: 2, soins: 2, constr: 2, loyers: 2, rd: 2, subv: 2, audit: 3, douane: 3, carbone: 3, age: 3, famille: 3, apl: 3, heures: 3, epl: 3, env: 3, hlm: 3, licences: 3, immig: 3, apport: 3, peage: 4, ifi: 4, ubi: 4 };
-P.OUV = { 2: ['dette', 'voisins', 'cantons', 'rue', 'labo'], 3: ['conseil', 'filieres', 'projets'], 4: [], 5: [] };
-P.open = (S, kind, id) => S.prog.libre || S.prog.age >= ((kind === 'pan' ? P.PAN : P.SLI)[id] || 1);
-P.ageOf = (kind, id) => (kind === 'pan' ? P.PAN : P.SLI)[id] || 1;
+/* Ce que la cité ouvre, et quand : voir paliers.js */
 P.goals = S => { const a = D.AGES[S.prog.age], l = a.goals.map(g => { let v = 0, t = ''; try { v = clamp(+g.g(S) || 0, 0, 1); t = g.v(S); } catch (e) { v = 0; } return { n: g.n, d: g.d, v, t, key: g.key }; }); return { l, clef: l.every(x => !x.key || x.v >= 1), ok: l.filter(x => x.v >= 1).length, need: Math.min(a.need, a.need > 90 ? 99 : a.need), last: a.need > 90 }; };
 
 /* Vocations : un grand choix à chaque âge, définitif, avec un avantage et un prix */
@@ -70,7 +65,7 @@ P.voc = (S, id) => S.prog.voc.includes(id);
 P.vocAll = Object.assign({}, ...Object.values(D.VOC).flat().map(v => ({ [v.id]: v })));
 P.passAge = function (S, vocId) {
   const q = S.prog, v = P.vocAll[vocId]; q.age = Math.min(5, q.age + 1); q.ageT = S.t; q.ask = 0; if (v) { q.voc.push(vocId); if (v.tr) Mec.trust(S, v.tr, v.n); if (v.rel) for (const j of S.econ.partners) j.rel = Math.min(100, j.rel + v.rel); if (v.loy) for (const c of S.cantons) if (c.rep) c.rep.loy = Math.min(100, c.rep.loy + v.loy); }
-  const g = Math.round(S.econ.gdpS * .5); S.econ.cash += g; q.news = (P.OUV[q.age] || []).slice(); say(S, S.name + ' entre dans un nouvel âge : ' + D.AGES[q.age].n + '. ' + (v ? 'Vocation choisie : ' + v.n + '.' : ''), 'quest'); root.Dis && root.Dis.invite(S, 'age', { age: q.age }); return g;
+  const g = Math.round(S.econ.gdpS * .5); S.econ.cash += g; say(S, S.name + ' entre dans un nouvel âge : ' + D.AGES[q.age].n + '. ' + (v ? 'Vocation choisie : ' + v.n + '.' : ''), 'quest'); root.Dis && root.Dis.invite(S, 'age', { age: q.age }); return g;
 };
 
 /* La fleur de la cité : cinq pétales, une moyenne géométrique qui punit l'excès */
@@ -244,16 +239,16 @@ P.init = function (S, fresh) {
   const q = S.prog = S.prog || { neuf: 1 }; const old = q.neuf && !fresh; delete q.neuf;
   const d = { age: 1, ageT: 0, libre: 0, voc: [], fil: null, lab: null, pj: [], prom: [], fam: null, cas: {}, casT: 0, herb: {}, gr: [], wins: 0, vu: {}, ask: 0 }; for (const k in d) if (q[k] === undefined) q[k] = d[k];
   if (!q.fil) q.fil = { on: ['ble', 'fleurs', 'peche'], pr: {}, tgt: null, fund: 1, choc: null }; if (!q.lab) q.lab = { bel: {}, run: null, done: 0, pub: [], bil: [], pts: 0 };
-  if (old) { const p = S.pop, n = S.cantons.filter(c => c.on).length; q.age = p > 9000 ? 4 : p > 3500 ? 4 : p > 1300 && n > 1 ? 3 : p > 600 ? 2 : 1; for (const k in P.PAN) q.vu[k] = 1; } // partie commencée avant les âges : placée à l'âge qui lui correspond
+  if (old) { const p = S.pop, n = S.cantons.filter(c => c.on).length; q.age = p > 9000 ? 4 : p > 3500 ? 4 : p > 1300 && n > 1 ? 3 : p > 600 ? 2 : 1; for (const k in P.SRC.pan) q.vu[k] = 1; } // partie commencée avant les âges : placée à l'âge qui lui correspond
   if (S.econ && !S.econ.hid) { S.econ.hid = {}; const soft = S.dif === 'promenade'; for (const k in E.HID0) { const h = E.HID[k]; let u = 0; for (let i = 0; i < 6; i++) u += City().hash(S.seed, i * 7 + 3, k.length * 31 + k.charCodeAt(0)); S.econ.hid[k] = old || soft ? h.m : clamp(h.m + (u - 3) * 1.414 * h.sd, h.lo, h.hi); } }
-  for (const k in E.HID0) if (!q.lab.bel[k]) q.lab.bel[k] = { m: E.HID[k].m, sd: E.HID[k].sd * (S.dif === 'promenade' ? .4 : 1) }; return q;
+  for (const k in E.HID0) if (!q.lab.bel[k]) q.lab.bel[k] = { m: E.HID[k].m, sd: E.HID[k].sd * (S.dif === 'promenade' ? .4 : 1) }; P.palInit(S, fresh); return q;
 };
 P.mods = function (S, G, add) {
   const q = S.prog; if (!q) return; for (const id of q.voc) { const v = P.vocAll[id]; if (v) for (const k in v.m) add(k, v.m[k]); } const f = q.fil; for (const id of f.on) { if (['ble', 'fleurs', 'peche'].includes(id)) continue; const n = D.FIL[id]; add('exp_' + n.s, .022 * Math.pow(n.c, .7)); add('tfp_' + n.s, .0035 * n.c); if (n.s === 'tourisme') add('tour', .03 * n.c); } const ice = P.ice(S); add('know', .00022 * Math.max(0, ice - 3.2));
   if (f.choc) { const w = .5 / Math.max(3, f.on.length), s = D.FIL[f.choc.id].s; add('exp_' + s, (f.choc.up ? 1 : -1) * w); add('tfp_' + s, (f.choc.up ? 1 : -1) * w * .25); } const nh = Object.keys(q.herb).length; if (nh) add('tour', .006 * nh);
   for (const k in S.blds) { const o = S.blds[k], b = D.B[o.t]; if (b && b.hous) { G.housing += b.hous; G.tilesRes += 3; } }
 };
-P.day = function (S, d) { const q = S.prog; if (!O(S)) return; if (d === 13) P.herbCheck(S); if (d === 18 && q.age < 5 && !q.ask) { const g = P.goals(S); if (g.ok >= g.need && g.clef) { q.ask = 1; S.queue.push({ k: 'age' }); City().on.popup && City().on.popup(); } } };
+P.day = function (S, d) { const q = S.prog; if (!O(S)) return; P.palDay(S); if (d === 13) P.herbCheck(S); if (d === 18 && q.age < 5 && !q.ask) { const g = P.goals(S); if (g.ok >= g.need && g.clef) { q.ask = 1; S.queue.push({ k: 'age' }); City().on.popup && City().on.popup(); } } };
 P.month = function (S) { const q = S.prog; P.filMonth(S); if (q.lab.run && S.t >= q.lab.run.end) P.expEnd(S); P.bilans(S); P.pjMonth(S); P.promMonth(S); P.famMonth(S); };
 root.Prog = P; if (typeof module !== 'undefined') module.exports = P;
 })(typeof window !== 'undefined' ? window : globalThis);

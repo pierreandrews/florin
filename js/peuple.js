@@ -14,7 +14,7 @@ const V = { grid: new Uint8Array(GW * GW), ok: false, on: true, l: [], hr: 12, r
 
 /* ---------- Obstacles : l'empreinte exacte de ce qui est dessiné ------------------------------------------ */
 V.build = function () {
-  S = root.Scene.S; Sc = root.Scene; const g = V.grid, T = S.T; g.fill(0);
+  S = root.Scene.S; Sc = root.Scene; Sc.pret(); const g = V.grid, T = S.T; g.fill(0);
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const i = I(x, z), rd = S.road[i]; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if (!rd && !T.mat[(z * 4 + b) * 256 + x * 4 + a]) for (let q = 0; q < 6; q++) g.fill(1, ((z * 4 + b) * 6 + q) * GW + (x * 4 + a) * 6, ((z * 4 + b) * 6 + q) * GW + (x * 4 + a) * 6 + 6); }
   const mark = (x, z) => { const a = Math.floor(x * Q), b = Math.floor(z * Q); if (a >= 0 && b >= 0 && a < GW && b < GW) g[b * GW + a] = 1; };
   const L = Sc.lists; for (const n in L) { const f = Md.foot[n]; if (!f || !f.length) continue; const a = L[n]; for (let i = 0; i < a.length; i += 8) { const X = a[i], Z = a[i + 2], c = Math.cos(a[i + 3]), s = Math.sin(a[i + 3]), k = a[i + 6]; for (let j = 0; j < f.length; j += 2) { const x = f[j] * k, z = f[j + 1] * k; mark(X + c * x + s * z, Z - s * x + c * z); } } }

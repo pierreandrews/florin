@@ -5,7 +5,7 @@
 (function (root) {
 'use strict';
 const E = root.Econ || require('./econ.js'), D = root.Data || require('./data.js'); if (!D.LEX) require('./savoir.js');
-const Soc = root.Soc || require('./societe.js'), Riv = root.Riv || require('./rivaux.js'), Mec = root.Mec || require('./mecanismes.js'), Prog = root.Prog || require('./progres.js'), Dis = root.Dis || require('./discours.js'), Agd = root.Agd || require('./agenda.js'), Frq = root.Frq || require('./frasques.js');
+const Soc = root.Soc || require('./societe.js'), Riv = root.Riv || require('./rivaux.js'), Mec = root.Mec || require('./mecanismes.js'), Prog = root.Prog || require('./progres.js'), PAL = D.PAL || require('./paliers.js'), Dis = root.Dis || require('./discours.js'), Agd = root.Agd || require('./agenda.js'), Frq = root.Frq || require('./frasques.js'), Nego = root.Nego || require('./nego.js');
 const C = {}, W = C.W = 64, N = W * W, SUB = 4, HW = W * SUB;
 const clamp = E.clamp, I = (x, z) => z * W + x, IN = (x, z) => x >= 0 && z >= 0 && x < W && z < W;
 const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + (c || 0) * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -60,7 +60,7 @@ C.create = function (opt) {
     v: 1, seed, name: opt.name || pick(D.NAMES), mayor: opt.mayor || 'Vous', t: 0, day: 0, zone: new Uint8Array(N), road: new Uint8Array(N), tree: new Uint8Array(N), bAt: new Int32Array(N), blds: {}, bid: 1,
     P: E.defaultPolicy(), econ: null, G: null, laws: [], tmods: [], cantons: D.CANTONS.map((c, i) => ({ on: i === 0, rep: null, laws: [], ask: null, sat: 55, pop: 0, budget: 0, last: 0 })),
     pol: { on: false, dec: 0, next: 0, mid: 0, force: 0, camp: 0, locked: [], terms: 1, votes: {}, share: null }, log: [], queue: [], quest: 0, stats: { zoned: 0, planted: 0, reforms: 0, built: 0 }, hist: [], acc: {}, evCool: 6, free: {}, tut: 0, dif: opt.dif || 'exigeant', eps: 0
-  };
+  }; if (opt.vitrine) S.vitrine = 1; // bourg déjà bâti : décor de l'accueil et bancs d'essai
   return C.attach(S, true);
 };
 /* ---------- Prix des travaux ---------------------------------------------------------------------------
@@ -76,9 +76,9 @@ C.attach = function (S, fresh) {
   Object.defineProperty(S, 'pop', { get: () => S.econ ? S.econ.J + S.econ.A[0] + S.econ.A[1] + S.econ.A[2] + S.econ.S : 0, configurable: true });
   Object.defineProperty(S, 'month', { get: () => S.t % 12, configurable: true }); Object.defineProperty(S, 'year', { get: () => Math.floor(S.t / 12) + 1, configurable: true });
   Object.defineProperty(S, 'season', { get: () => Math.floor(((S.t + 10) % 12) / 3), configurable: true }); // mars = printemps
-  if (fresh) { S.t = 2; plantWild(S); village(S); C.fields(S); S.G = C.aggregate(S); warm(S); S.px = 1; S.px0 = C.pxNow(S); }
+  if (fresh) { S.t = 2; plantWild(S); if (S.vitrine) bourg(S); else hameau(S); C.fields(S); S.G = C.aggregate(S); warm(S); S.px = 1; S.px0 = C.pxNow(S); }
   else { C.fields(S); S.G = C.aggregate(S); }
-  Riv.init(S); Prog.init(S, fresh); Dis.init(S); Agd.init(S); for (const e of S.agd.l) if (e.go && !e.by && Agd.ACT[e.k].pop && e.H + e.h > Agd.now(S) && !S.queue.some(q => q.k === 'agd' && q.id === e.id)) S.queue.push({ k: 'agd', id: e.id });
+  Riv.init(S, fresh); Nego.init(S); Prog.init(S, fresh); Dis.init(S); Agd.init(S); for (const e of S.agd.l) if (e.go && !e.by && Agd.ACT[e.k].pop && e.H + e.h > Agd.now(S) && !S.queue.some(q => q.k === 'agd' && q.id === e.id)) S.queue.push({ k: 'agd', id: e.id });
   return S;
 };
 function plantWild(S) {
@@ -87,13 +87,33 @@ function plantWild(S) {
     if (T.mat[(z * SUB + 2) * HW + x * SUB + 2] === 2) { if (r < .16) S.tree[i] = 8; continue; }
     if (f > .56 && r < .72) S.tree[i] = nearM ? (r < .5 ? 6 : 7) : r < .42 ? 1 : r < .60 ? 2 : r < .67 ? 3 : 9; else if (r < .07) S.tree[i] = 1 + Math.floor(hash(x, z, 3) * 5); else if (r > .955) S.tree[i] = 9; }
 }
-function village(S) {
+/* Pose un bâtiment sur la case libre la plus proche de l'emplacement voulu */
+function poser(S, id, x, z, R) { const l = []; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) l.push([Math.hypot(a, b), x + a, z + b]); l.sort((a, b) => a[0] - b[0]); const [w, d] = C.size(id, 0); for (const [, X, Z] of l) if (C.canPlace(S, id, X, Z).ok && C.access(S, X, Z, w, d)) { let f = 1; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (S.zone[I(X + a, Z + b)]) f = 0; if (f) { C.place(S, id, X, Z, true); return true; } } return false; }
+/* Le départ : une rue, une ruelle, une petite mairie, une place, une dizaine de maisons et des champs.
+   Le plan est retourné au hasard selon la carte, pour que deux parties ne se ressemblent pas. */
+const PLAN = {
+  rue: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map(a => [a, 0]).concat([[1, 1], [1, 2], [1, 3], [1, 4]]), mairie: [[-2, -2], [-1, -2], [-2, -1], [-1, -1]], place: [[0, -1]],
+  C: [[0, 1], [2, 1]], R1: [[1, -1], [2, -1], [4, -1], [-2, 1], [-4, 1], [4, 1], [0, 2], [2, 2], [0, 3], [2, 3], [-4, -1]],
+  A: [[-6, -1], [-6, -2], [-6, 1], [-5, 2], [-4, 2], [-3, 2], [-5, -2], [-4, -2]], I: [[6, 1]]
+};
+function hameau(S) {
+  const T = S.T, ok = (x, z) => IN(x, z) && T.tile[I(x, z)] === 1 && T.canton[I(x, z)] === 0, P = [PLAN.rue, PLAN.mairie, PLAN.place, PLAN.C, PLAN.R1, PLAN.A, PLAN.I], pd = [9, 9, 6, 6, 4, 2, 4]; let best = -1e9, q = null, bx = 30, bz = 40;
+  const tour = (v, x, z) => (a, b) => { const c = v & 1 ? -a : a, d = v & 2 ? -b : b; return v & 4 ? [x + d, z + c] : [x + c, z + d]; };
+  for (let z = 28; z < 54; z++) for (let x = 16; x < 48; x++) { if (!ok(x, z)) continue; let l = -Math.hypot(x - 31, z - 41) * .8; for (let a = -9; a <= 9; a += 2) for (let b = -9; b <= 9; b += 2) if (ok(x + a, z + b)) l += .9; for (let v = 0; v < 8; v++) { const g = tour(v, x, z); let s = l + hash(v, 21, S.seed) * 4; for (let k = 0; k < P.length; k++) for (const [a, b] of P[k]) if (ok(...g(a, b))) s += pd[k]; if (s > best) { best = s; q = g; bx = x; bz = z; } } }
+  S.home = [bx + .5, bz + .5]; for (const [a, b] of PLAN.rue) { const [x, z] = q(a, b); if (ok(x, z)) { S.road[I(x, z)] = 1; S.tree[I(x, z)] = 0; } }
+  const m = PLAN.mairie.map(([a, b]) => q(a, b)); poser(S, 'mairie', Math.min(...m.map(c => c[0])), Math.min(...m.map(c => c[1])), 7); poser(S, 'place', ...q(...PLAN.place[0]), 4);
+  // Chaque parcelle va à sa place, ou sur la case libre la plus proche si la mer ou la rivière l'occupe
+  const libre = (x, z) => ok(x, z) && !S.road[I(x, z)] && !S.bAt[I(x, z)] && C.access(S, x, z);
+  for (const id of ['C', 'R1', 'I', 'A']) for (const [a, b] of PLAN[id]) { let [x, z] = q(a, b); if (!libre(x, z)) { let d = 1e9, c = null; for (let X = bx - 10; X <= bx + 10; X++) for (let Z = bz - 10; Z <= bz + 10; Z++) if (libre(X, Z) && Math.hypot(X - x, Z - z) < d) { d = Math.hypot(X - x, Z - z); c = [X, Z]; } if (!c) continue; [x, z] = c; } const i = I(x, z); S.zone[i] = ZI(id); S.tree[i] = 0; addZoned(S, i, 1); }
+}
+/* Un bourg déjà bâti d'environ 450 habitants : écran d'accueil et bancs d'essai */
+function bourg(S) {
   const T = S.T, ok = (x, z) => IN(x, z) && T.tile[I(x, z)] === 1 && T.canton[I(x, z)] === 0; let best = -1e9, bx = 30, bz = 40;
   for (let z = 30; z < 52; z++) for (let x = 18; x < 46; x++) { let s = 0; for (let a = -11; a <= 11; a++) for (let b = -8; b <= 8; b++) if (ok(x + a, z + b)) s += Math.abs(a) < 8 && Math.abs(b) < 6 ? 1.6 : 1; s -= Math.hypot(x - 31, z - 41) * 1.2; if (s > best) { best = s; bx = x; bz = z; } }
   const road = (x0, z0, x1, z1, t) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (ok(bx + x, bz + z) && !S.road[I(bx + x, bz + z)]) { S.road[I(bx + x, bz + z)] = t || 1; S.tree[I(bx + x, bz + z)] = 0; } };
   road(-10, 0, 10, 0, 2); road(-10, -5, 10, -5); road(-10, 5, 10, 5); for (const x of [-10, -5, 0, 5, 10]) road(x, -5, x, 5); road(-5, 5, -5, 9); road(5, 5, 5, 9);
   S.home = [bx + .5, bz + .5]; const put = (id, x, z) => { if (!S.count(id) && C.canPlace(S, id, bx + x, bz + z).ok) C.place(S, id, bx + x, bz + z, true); };
-  put('mairie', -3, -2); put('place', -4, -1); put('parc', -1, -1); put('dispensaire', 1, -3); for (const [a, b] of [[-1, -4], [4, -4], [6, -4]]) put('chateaudeau', a, b); for (const [a, b] of [[-4, -7], [3, -7], [-7, -7], [8, 7], [-8, 7]]) put('eolienne', a, b);
+  poser(S, 'mairie', bx - 3, bz - 2, 8); put('place', -4, -1); put('parc', -1, -1); put('dispensaire', 1, -3); for (const [a, b] of [[-1, -4], [4, -4], [6, -4]]) put('chateaudeau', a, b); for (const [a, b] of [[-4, -7], [3, -7], [-7, -7], [8, 7], [-8, 7]]) put('eolienne', a, b);
   const free = (x, z) => ok(x, z) && !S.road[I(x, z)] && !S.bAt[I(x, z)] && !S.zone[I(x, z)] && C.access(S, x, z);
   const z = (id, x0, z0, x1, z1) => { const zi = ZI(id); for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) if (free(bx + a, bz + b)) { S.zone[I(bx + a, bz + b)] = zi; S.tree[I(bx + a, bz + b)] = 0; } };
   z('C', -4, 1, 4, 1); z('B', 1, -2, 4, -1); z('R1', -9, -4, -6, -1); z('R1', -9, 1, -6, 4); z('R1', 6, -4, 9, -1); z('R1', 6, 1, 9, 4); z('R1', -4, 3, 4, 4); z('R1', -4, -4, -2, -3);
@@ -106,8 +126,9 @@ function village(S) {
   }
 }
 function warm(S) {
-  let pop = S.G.housing * .95; S.econ = E.newState(pop, S.G.Kcap); S.econ.cash = 7000; const save = S.t;
-  for (let k = 0; k < 36; k++) { S.G = C.aggregate(S); if (S.econ.out) S.econ.Ibac += Math.max(0, S.econ.out.bal) * 1.15; E.step(S.econ, S.G, S.P); const e = S.econ, n = S.pop, f = pop / n; e.J *= f; e.S *= f; e.A = e.A.map(a => a * f); e.cash = 7000; e.debt = 0; }
+  let pop = S.G.housing * .95; S.econ = E.newState(pop, S.G.Kcap); S.econ.cash = 7000; const v = S.vitrine; if (!v) S.econ.A = [pop * .37, pop * .185, pop * .055]; // peu de diplômés dans un hameau : ils viendront avec l'école et les bureaux
+  const save = S.t;
+  for (let k = 0; k < 36; k++) { S.G = C.aggregate(S); if (S.econ.out) S.econ.Ibac += Math.max(0, S.econ.out.bal) * (v ? 1.15 : .5); S.econ.file = 0; E.step(S.econ, S.G, S.P); const e = S.econ, n = S.pop, f = pop / n; e.J *= f; e.S *= f; e.A = e.A.map(a => a * f); e.cash = 7000; e.debt = 0; }
   S.econ.t = 0; S.econ.credit = { score: 60, defaults: [], onTime: 0, missed: 0 }; S.econ.frontier = 1; S.econ.know = 0; S.t = save; S.econ.ref = null; S.hist = []; const f = C.dif(S); S.econ.cash = f.cash; S.econ.debt = f.debt * S.econ.gdpS * 12; S.econ.cred = f.cred; record(S);
 }
 
@@ -157,7 +178,7 @@ C.capOf = o => o.zt ? D.ZONES[o.zI].cap[o.l - 1] : 0;
 function maxLevel(S, i) { const lv = S.lv[i], c = S.cantons[S.T.canton[i]]; let m = lv > .60 ? 3 : lv > .43 ? 2 : 1; const q = D.ZONES[S.zone[i]]; if (q.id === 'A') m = lv > .3 ? 3 : 2; if (q.id === 'I') m = S.pop > 1500 ? 3 : 2; if (S.pop < 700) m = Math.min(m, 2); for (const l of c.laws) if (D.CLAWS[l].cap) m = Math.min(m, D.CLAWS[l].cap); return m; }
 function grow(S, sector, d, days) {
   // accumulateur de demande → nouvelles constructions, agrandissements ou départs
-  const isR = sector === 'R', G = S.G; const unit = isR ? S.pop * .045 + 16 : G.Kcap[sector] * .05 + 420; const a = S.acc; a[sector] = clamp((a[sector] || 0) + d * unit / 30 * days, -unit * 1.5, unit * 2.5);
+  const isR = sector === 'R', G = S.G; const unit = isR ? S.pop * .045 + 20 : G.Kcap[sector] * .05 + 420 + 900 * Math.exp(-S.pop / 500); const a = S.acc; a[sector] = clamp((a[sector] || 0) + d * unit / 30 * days, -unit * 1.5, unit * 2.5);
   const zi = isR ? [1, 2, 3] : [D.ZONES.findIndex(q => q && q.s === sector)]; let guard = 0, built = 0;
   const lots = [], ups = [], ab = []; for (let i = 0; i < N; i++) if (zi.includes(S.zone[i])) { const o = S.bAt[i] ? S.blds[S.bAt[i]] : null; if (!o) { if (C.access(S, i % W, i / W | 0)) lots.push(i); } else if (o.ab) ab.push(i); else if (o.l < maxLevel(S, i)) ups.push(i); }
   S.free[sector] = lots.length + ab.length + ups.length * .5 > 1; S.lots = S.lots || {}; S.lots[sector] = lots.length;
@@ -188,13 +209,17 @@ C.fields = function (S) {
     S.lv[i] = clamp(.17 + .20 * c + .36 * Math.min(1, S.fAm[i]) + .34 * sv + sea - .45 * S.fPol[i] + .10 * clamp(Math.log((S.pop || 400) / 800) / 3, -.3, 1), 0, 1); }
 };
 
+/* Un service de proximité ajuste son personnel à la population desservie : une école de hameau n'a qu'une classe */
+C.petit = b => !!b.svc && b.w * b.d <= 2 && b.cap <= 3000;
+C.effectif = (b, pop, cap) => b.uniq && b.cat === 'x' ? .4 + .6 * Math.min(1, pop / 450) : C.petit(b) ? .3 + .7 * Math.pow(Math.min(1, pop / Math.max(1, cap || b.cap)), .7) : 1;
 /* ---------- Agrégation vers le moteur économique ------------------------------------------------ */
 C.aggregate = function (S) {
   const pop = Math.max(S.pop, 1) || 1, P = S.P, G = { Kcap: { agri: 0, indus: 0, commerce: 0, bureaux: 0, tourisme: 0 }, housing: 0, tilesRes: 0, univ: 0, dirty: 0, attract: 4, mod: {}, svc: {}, cov: {} };
   const covS = {}, capS = {}, CAT = { edu: 'edu', sante: 'sante', vert: 'culture', cult: 'culture', trans: 'autre', res: 'autre', x: 'autre', proj: 'autre' }; let en = 260, wa = 200, acc = .72, am = 0, wt = 0, clean = 0, creche = 0, sen = 0; const dist = [0, 0];
+  const cp = {}; for (const k in S.blds) { const b = D.B[S.blds[k].t]; if (b && C.petit(b)) cp[b.svc] = (cp[b.svc] || 0) + b.cap; }
   const add = (k, v) => G.mod[k] = (G.mod[k] || 0) + v; for (const k of ['edu', 'sante', 'secu', 'culture', 'autre']) G.svc[k] = { jobs: [0, 0, 0], op: 0 };
   for (const k in S.blds) { const o = S.blds[k]; if (o.zt) { if (o.ab) continue; const c = C.capOf(o), i = I(o.x, o.z); if (o.zt[0] === 'R') { G.housing += c; G.tilesRes++; wt += c; am += c * S.fAm[i] - c * S.fPol[i] * .8; for (const s in S.cov) covS[s] = (covS[s] || 0) + c * S.cov[s][i]; const a = (o.z >> 3) * 8 + (o.x >> 3); let num = 0, den = 1e-6; for (let b = 0; b < 64; b++) if (S.jc && S.jc[b]) { const dd = Math.hypot((a & 7) - (b & 7), (a >> 3) - (b >> 3)) * 8, w = S.jc[b] * Math.exp(-dd / 9); num += w * dd; den += w; } dist[0] += c * num / den; dist[1] += c; } else G.Kcap[D.ZONES[o.zI].s] += c; }
-    else { const b = D.B[o.t], cat = b.svc === 'secu' ? 'secu' : CAT[b.cat], f = P[{ edu: 'fEdu', sante: 'fSante', secu: 'fSecu', culture: 'fCulture', autre: 'fEntretien' }[cat]]; const sv = G.svc[cat]; for (let q = 0; q < 3; q++) sv.jobs[q] += b.jobs[q]; sv.op += b.op; if (b.svc) capS[b.svc] = (capS[b.svc] || 0) + b.cap * (b.svc === 'transport' ? 1 : .6 + .4 * f); if (b.en) en += b.en; if (b.wa) wa += b.wa; if (b.dirty) G.dirty += b.dirty; if (b.clean) clean += b.clean; if (b.univ) G.univ += b.univ; if (b.att) G.attract += b.att * Math.pow(P.fCulture, .4); if (b.acc) acc += b.acc; if (b.know) add('know', b.know); if (b.creche) creche += b.cap; if (b.sen) sen += b.cap; if (b.mods) for (const m in b.mods) add(m, b.mods[m]); } }
+    else { const b = D.B[o.t], cat = b.svc === 'secu' ? 'secu' : CAT[b.cat], f = P[{ edu: 'fEdu', sante: 'fSante', secu: 'fSecu', culture: 'fCulture', autre: 'fEntretien' }[cat]]; const sv = G.svc[cat], ef = C.effectif(b, pop, cp[b.svc]); for (let q = 0; q < 3; q++) sv.jobs[q] += b.jobs[q] * ef; sv.op += b.op * ef; if (b.svc) capS[b.svc] = (capS[b.svc] || 0) + b.cap * (b.svc === 'transport' ? 1 : .6 + .4 * f); if (b.en) en += b.en; if (b.wa) wa += b.wa; if (b.dirty) G.dirty += b.dirty; if (b.clean) clean += b.clean; if (b.univ) G.univ += b.univ; if (b.att) G.attract += b.att * Math.pow(P.fCulture, .4); if (b.acc) acc += b.acc; if (b.know) add('know', b.know); if (b.creche) creche += b.cap; if (b.sen) sen += b.cap; if (b.mods) for (const m in b.mods) add(m, b.mods[m]); } }
   const ld = k => S.laws.includes(k); let transLaw = 0, enL = 1; for (const l of S.laws) { const q = D.LAWS[l]; for (const m in q.m) add(m, q.m[m]); add('cost', q.cost || 0); if (q.trans) transLaw += q.trans; if (q.energy) enL += q.energy; }
   for (const t of S.tmods) for (const m in t.m) add(m, t.m[m]);
   const tot = Math.max(1, S.cantons.filter(c => c.on).reduce((a, c) => a + c.pop, 0)); for (const c of S.cantons) if (c.on) for (const l of c.laws) { const q = D.CLAWS[l], w = c.pop / tot; if (q.m) for (const m in q.m) add(m, q.m[m] * w); if (q.att) G.attract += q.att * (.4 + w); if (q.cost) add('cost', q.cost * w); if (q.sat) add('sat', q.sat * w); if (q.crime) add('crime', q.crime * w); }
@@ -202,7 +227,7 @@ C.aggregate = function (S) {
   const F = { edu: 'fEdu', sante: 'fSante', secu: 'fSecu', culture: 'fCulture' };
   for (const s of ['edu', 'sante', 'secu', 'culture', 'vert', 'transport']) { const field = (covS[s] || 0) / Math.max(wt, 1), cr = Math.min(1, (capS[s] || 0) / pop); G.cov[s] = clamp(field * Math.pow(cr, .75) * Math.pow(F[s] ? P[F[s]] : 1, .5), 0, 1.15); }
   G.cov.vert = clamp(G.cov.vert + Math.min(.35, (S.trees * .8 + S.fl * 2) / (pop * .12 + 60)), 0, 1.1); G.cov.transport = clamp(G.cov.transport + .08 + transLaw, 0, 1.1); if (creche) add('part', .02 * Math.min(1, creche / (pop * .5))); if (sen) add('sat3', 7 * Math.min(1, sen / (pop * .22)));
-  const eg = (S.econ && S.econ.out ? S.econ.out.L : pop * .4) * .35; G.energy = en / ((pop + eg) * enL); G.water = wa / pop; G.enS = en; G.enD = (pop + eg) * enL; G.waS = wa; G.waD = pop;
+  const eg = (S.econ && S.econ.out ? S.econ.out.L : pop * .4) * .35; en *= 1 - (G.mod.enV || 0); wa *= 1 - (G.mod.waV || 0); G.energy = en / ((pop + eg) * enL); G.water = wa / pop; G.enS = en; G.enD = (pop + eg) * enL; G.waS = wa; G.waD = pop;
   G.dirty = Math.max(0, G.dirty * (en > 0 ? Math.min(1, 1.15 / Math.max(.3, G.energy)) : 1) - clean * .6);
   const beach = 6; G.attract += beach + Math.min(26, S.fl * .22 + (S.trees || 0) * .025); G.amenity = clamp((wt ? am / wt : .2) * .75, -.5, .8); G.access = acc; const cong = clamp(Mec.traffic(S, pop, pop / Math.max(60, S.roadCap * 34)) - .55, 0, 1) * .55; Mec.mods(S, G, add); Prog.mods(S, G, add); Agd.mods(S, G, add); S.cong = cong; G.commute = clamp((dist[1] ? dist[0] / dist[1] / 34 : .15) * (1 - .45 * G.cov.transport) + cong * (1 - .4 * G.cov.transport) - .05 * (G.mod.velo || 0), 0, .9);
   // Entretien des rues et renouvellement du patrimoine public (4,5 % de sa valeur par an : ordre de grandeur du FMI pour les pays riches)
@@ -222,17 +247,19 @@ function daily(S, d) {
   Soc.day(S, d); Mec.day(S, d); Prog.day(S, d); Agd.day(S, d); Dis.day(S, d); {
     if (S._fields || d % 10 === 0) { C.fields(S); S._fields = 0; }
     S.G = C.aggregate(S); const e = S.econ, prev = e.out, o = E.day(e, S.G, S.P, { eps: S.eps || 0 }); const dm = e.demand;
-    for (const s of ['R', 'agri', 'indus', 'commerce', 'bureaux', 'tourisme']) grow(S, s, dm[s] || 0, 1);
+    // Tant que commerces, hôtels ou bureaux n'ont pas de place au village, ceux qui veulent entreprendre se rabattent sur les ateliers et les champs
+    const clos = ['commerce', 'bureaux', 'tourisme'].reduce((a, s) => a + (Prog.open(S, 'dem', s) ? 0 : Math.max(0, dm[s] || 0)), 0) * C.REPORT;
+    for (const s of ['R', 'agri', 'indus', 'commerce', 'bureaux', 'tourisme']) { const d0 = dm[s] || 0; grow(S, s, clos && (s === 'agri' || s === 'indus') && d0 > -.3 ? Math.min(1.6, d0 + clos) : d0, 1); }
     if (o.repaid) for (const id of o.repaid) say(S, 'Prêt de ' + D.CITIES[id].n + ' entièrement remboursé. Votre réputation en profite.', 'eco');
     if (o.forced && !(prev && prev.forced) && !(S.fcd > S.t)) { S.fcd = S.t + 3; say(S, "Trésorerie à sec : emprunt d'urgence sur le marché.", 'warn'); } if (o.arrears && !(prev && prev.arrears)) say(S, 'Plus de crédit et plus de trésorerie : salaires et pensions sont versés en retard.', 'warn');
   }
-  if (d === 6) events(S); if (d === 11) { cantonStats(S); politics(S); } if (d === 16) diplomacy(S); if (d === 21) Riv.month(S); if (d % 5 === 0) quests(S); if (d === 25) advice(S);
+  if (d === 6) events(S); if (d === 11) { cantonStats(S); politics(S); } if (d === 16) diplomacy(S); if (d === 21) Riv.month(S); if (d === 23) Nego.month(S); if (d % 5 === 0) quests(S); if (d === 25) advice(S);
   courrier(S); emit('day', S, d);
 }
 /* Dossiers du maire et fiches « Comprendre » : au plus un à la fois, sans arrêter le jeu */
-C.pace = 1;
+C.pace = 1; C.REPORT = .8;
 function courrier(S) {
-  const T = S.t * 30 + Math.floor(S.day), o = S.econ.out; S.lex = S.lex || {}; if (S.mail && T > S.mail.until) { S.mail = null; S.mailT = T + 3; } if (S.mail || T < (S.mailT || 0) || !o) return;
+  if (!Prog.open(S, 'fn', 'mail')) return; const T = S.t * 30 + Math.floor(S.day), o = S.econ.out; S.lex = S.lex || {}; if (S.mail && T > S.mail.until) { S.mail = null; S.mailT = T + 3; } if (S.mail || T < (S.mailT || 0) || !o) return;
   if (S.t > 2 && T >= (S.lexT || 0)) { const l = D.LEX.find(x => !S.lex[x.id] && x.c(S, o)); if (l) { S.lex[l.id] = 1; S.lexT = T + 24; S.mail = { k: 'lex', id: l.id, until: T + 10 * Math.max(1, C.pace) }; return; } }
   if (S.agd.dos.filter(x => x.q.k === 'mail').length < 2 && Math.random() < .15 / Math.pow(Math.max(1, C.pace), .8)) { S.mailL = S.mailL || []; const l = D.MAIL.filter(x => !S.mailL.includes(x.id) && (!x.c || x.c(S, o))); if (!l.length) return; const m = pick(l); S.mailL.push(m.id); if (S.mailL.length > 10) S.mailL.shift(); S.mailT = T + 3; Agd.put(S, { k: 'mail', id: m.id }, 7 + 3 * C.pace); }
 }
@@ -254,10 +281,11 @@ function month(S) {
 function say(S, txt, k) { S.log.unshift({ t: S.t, txt, k: k || 'info' }); if (S.log.length > 80) S.log.pop(); emit('say', txt, k); }
 C.say = say;
 function advice(S) {
+  const ouv = (k, id) => Prog.open(S, k, id);
   const o = S.econ.out, G = S.G, w = (k, t) => { S.warn = S.warn || {}; if ((S.warn[k] || -99) < S.t - 14) { S.warn[k] = S.t; say(S, t, 'warn'); } }; const d = S.econ.demand;
-  if (G.energy < 1) w('en', "L'électricité manque : ajoutez une éolienne ou un champ solaire."); else if (G.energy < 1.08) w('en2', "Le réseau électrique approche de la saturation."); if (G.water < 1) w('wa', "L'eau manque : construisez un château d'eau.");
-  if (d.R > .35 && !S.free.R) w('R', 'Des familles cherchent un logement, mais aucun terrain résidentiel n\'est disponible.'); for (const s of E.SECT) if (d[s] > .4 && !S.free[s]) w(s, 'Demande de locaux : ' + E.SECT_NAME[s].toLowerCase() + '. Tracez de nouvelles zones.');
-  if (G.cov.edu < .22) w('edu', "Les écoles manquent : la productivité de demain en dépend."); if (G.cov.sante < .2) w('sante', "L'accès aux soins est insuffisant."); if (S.cong > .2) w('cong', 'La circulation sature. Avenues, tramways ou plan vélo peuvent aider.'); if (o.u > .12) w('u', 'Le chômage dépasse 12 %. Régime dominant : ' + ({ keynesien: 'demande insuffisante', classique: 'coût du travail ou capital insuffisant', contenu: 'pénurie de main-d\'œuvre' })[o.regime] + '.');
+  if (!ouv('cat', 'res')) { /* le puits et la vieille ligne suffisent encore */ } else if (G.energy < 1) w('en', "L'électricité manque : ajoutez une éolienne ou un champ solaire."); else if (G.energy < 1.08) w('en2', "Le réseau électrique approche de la saturation."); if (ouv('cat', 'res') && G.water < 1) w('wa', "L'eau manque : construisez un château d'eau.");
+  if (d.R > .35 && !S.free.R) w('R', 'Des familles cherchent un logement, mais aucun terrain résidentiel n\'est disponible.'); for (const s of E.SECT) if (d[s] > .4 && !S.free[s] && ouv('dem', s)) w(s, 'Demande de locaux : ' + E.SECT_NAME[s].toLowerCase() + '. Tracez de nouvelles zones.');
+  if (ouv('cat', 'edu') && G.cov.edu < .22) w('edu', "Les écoles manquent : la productivité de demain en dépend."); if (ouv('cat', 'sante') && G.cov.sante < .2) w('sante', "L'accès aux soins est insuffisant."); if (ouv('cat', 'trans') && S.cong > .2) w('cong', 'La circulation sature. Avenues, tramways ou plan vélo peuvent aider.'); if (ouv('hud', 'u') && o.u > .12) w('u', 'Le chômage dépasse 12 %. Régime dominant : ' + ({ keynesien: 'demande insuffisante', classique: 'coût du travail ou capital insuffisant', contenu: 'pénurie de main-d\'œuvre' })[o.regime] + '.');
 }
 function quests(S) { const q = D.QUESTS[S.quest]; if (q && q.g(S) >= q.t) { S.quest++; S.econ.cash += q.r; say(S, 'Objectif atteint : ' + q.n + '. Récompense : ' + C.fmt(q.r) + '.', 'quest'); emit('quest', q); } }
 
@@ -345,7 +373,7 @@ C.embargo = function (S, id) { const j = C.partner(S, id); j.emb = !j.emb; if (j
 function diplomacy(S) {
   const o = S.econ.out; S.econ.partners.forEach((j, i) => { const q = D.CITIES[j.id]; const our = j.our == null ? S.P.douane : j.our, pc = j.pacts ? Object.keys(j.pacts).length : 0; const tgt = 50 + (j.deal ? 14 : 0) + pc * 7 - (our > .1 ? (our - .1) * 120 * q.fierce : 0) - (j.sanction ? 18 : 0) - (j.emb ? 40 : 0); j.rel = clamp(j.rel + (tgt - j.rel) * .012 + (Math.random() - .5) * .8, 0, 100);
     if (j.rel < 18 && !j.emb && j.deal) { j.deal = false; j.our = null; j.tar = j.tar0 || .08; say(S, q.n + ' rompt votre accord commercial.', 'dip'); } if (our > .18 && !j.ret && Math.random() < .12 * q.fierce) { j.ret = 1; j.tar = Math.min(.45, j.tar + .10); say(S, q.n + ' riposte à vos droits de douane : +10 points sur vos exportations.', 'dip'); } if (j.ret && our < .10) { j.ret = 0; j.tar = Math.max(.02, j.tar - .10); say(S, q.n + ' lève ses mesures de rétorsion.', 'dip'); }
-    if (!j.deal && !j.emb && S.t > 8 && C.dealScore(S, j.id).s > 80 && Math.random() < .018) { S.queue.push({ k: 'offre', id: j.id }); emit('popup'); } });
+    if (!j.deal && !j.emb && S.t > 8 && Riv.on(S) && C.dealScore(S, j.id).s > 80 && Math.random() < .018) { S.queue.push({ k: 'offre', id: j.id }); emit('popup'); } });
 }
 
 /* ---------- Événements ------------------------------------------------------------------------------------------ */
@@ -354,7 +382,7 @@ C.api = S => ({
   cash: x => { S.econ.cash += x; if (S.econ.cash < 0 && S.econ.exclu <= 0) { S.econ.debt -= S.econ.cash; S.econ.cash = 0; } if (x < 0) S.econ.Ibac += -x * .6; }, gdp: () => S.econ.gdpS * 12, mod: (n, m, left) => S.tmods.push({ n, m, left }), sat: (v, g) => { if (g == null) S.econ.sat = S.econ.sat.map(x => clamp(x + v, 2, 98)); else S.econ.sat[g] = clamp(S.econ.sat[g] + v, 2, 98); }, satB: v => S.econ.satB = clamp(S.econ.satB + v, 2, 98),
   rel: (id, v) => { const j = C.partner(S, id); j.rel = clamp(j.rel + v, 0, 100); }, cycle: v => S.econ.cycle = clamp(S.econ.cycle + v, -.12, .1), works: x => { S.econ.cash -= x; S.econ.Ibac += x; if (S.econ.cash < 0 && S.econ.exclu <= 0) { S.econ.debt -= S.econ.cash; S.econ.cash = 0; } }, people: f => { const e = S.econ; e.J *= 1 + f; e.S *= 1 + f * .5; e.A[0] *= 1 + f * 1.4; e.A[1] *= 1 + f * .6; }, vote: (p, v) => S.pol.votes[p] = (S.pol.votes[p] || 0) + v, infra: v => S.econ.infra = clamp(S.econ.infra + v, .4, 1.4), loy: v => S.cantons.forEach(c => { if (c.rep) c.rep.loy = clamp(c.rep.loy + v, 0, 100); }), tariff: (id, v) => { C.partner(S, id).our = v; C.partner(S, id).deal = false; }, trust: (v, why) => Mec.trust(S, v, why), credit: v => S.econ.credit.score = clamp(S.econ.credit.score + v, 0, 100), flowers: () => S.fl + S.trees * .15 + S.count('jardin') * 12 + S.count('parc') * 4, say: t => say(S, t, 'info')
 });
-function events(S) { if (S.evCool-- > 0) return; if (Math.random() > .5) return; S.evDone = S.evDone || {}; const l = D.EVENTS.filter(e => (S.evDone[e.id] || -99) < S.t - 40 && e.c(S)); if (!l.length) return; let t = 0; for (const e of l) t += e.w; let r = Math.random() * t; for (const e of l) { r -= e.w; if (r <= 0) { S.evDone[e.id] = S.t; S.evCool = 1; S.queue.push({ k: 'event', id: e.id }); emit('popup'); return; } } }
+function events(S) { if (!Prog.open(S, 'fn', 'evt') || S.evCool-- > 0) return; if (Math.random() > .5) return; S.evDone = S.evDone || {}; const l = D.EVENTS.filter(e => (S.evDone[e.id] || -99) < S.t - 40 && e.c(S)); if (!l.length) return; let t = 0; for (const e of l) t += e.w; let r = Math.random() * t; for (const e of l) { r -= e.w; if (r <= 0) { S.evDone[e.id] = S.t; S.evCool = 1; S.queue.push({ k: 'event', id: e.id }); emit('popup'); return; } } }
 C.choose = function (S, id, i) { const e = D.EVENTS.find(x => x.id === id); e.ch[i].f(C.api(S)); };
 
 /* ---------- Sauvegarde ------------------------------------------------------------------------------------------- */

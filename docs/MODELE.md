@@ -1,7 +1,7 @@
 # Le modèle de Florin
 
 Ce document décrit ce que le jeu calcule, d'où viennent les équations et ce qui reste approximatif.
-Le moteur économique est dans [js/econ.js](../js/econ.js), la ville et la politique dans [js/city.js](../js/city.js), les cités rivales dans [js/rivaux.js](../js/rivaux.js), les fêtes et manifestations dans [js/societe.js](../js/societe.js). Les mécanismes lents sont dans [js/mecanismes.js](../js/mecanismes.js), la progression dans [js/progres.js](../js/progres.js), l'agenda dans [js/agenda.js](../js/agenda.js), les discours dans [js/discours.js](../js/discours.js), les écarts de conduite dans [js/frasques.js](../js/frasques.js).
+Le moteur économique est dans [js/econ.js](../js/econ.js), la ville et la politique dans [js/city.js](../js/city.js), les cités rivales dans [js/rivaux.js](../js/rivaux.js), les négociations dans [js/nego.js](../js/nego.js), les paliers dans [js/paliers.js](../js/paliers.js), les fêtes et manifestations dans [js/societe.js](../js/societe.js). Les mécanismes lents sont dans [js/mecanismes.js](../js/mecanismes.js), la progression dans [js/progres.js](../js/progres.js), l'agenda dans [js/agenda.js](../js/agenda.js), les discours dans [js/discours.js](../js/discours.js), les écarts de conduite dans [js/frasques.js](../js/frasques.js).
 
 **À savoir avant de lire**
 
@@ -13,7 +13,7 @@ Le moteur économique est dans [js/econ.js](../js/econ.js), la ville et la polit
 
 Petite économie ouverte en union monétaire. Unité : le millier de florins constants (kƒ).
 
-**Le temps.** Les équations sont écrites pour un mois. Chaque jour, le jeu calcule le mois à venir et n'en parcourt qu'un trentième. Le hasard de la conjoncture est tiré une fois par mois. Après deux ans, l'écart avec un calcul mois par mois est inférieur à 0,1 % sur le PIB et les prix. À vitesse normale, un jour dure une minute.
+**Le temps.** Les équations sont écrites pour un mois. Chaque jour, le jeu calcule le mois à venir et n'en parcourt qu'un trentième. Le hasard de la conjoncture est tiré une fois par mois. Après deux ans, l'écart avec un calcul mois par mois est inférieur à 0,1 % sur le PIB et les prix. À vitesse normale, un jour dure deux minutes, réglables de une à cinq.
 
 - **Ménages** : trois niveaux de qualification (ouvriers et employés, professions intermédiaires, cadres) et les retraités.
 - **Secteurs** : agriculture, industrie, commerce, bureaux et tech, tourisme, plus le secteur public et le logement.
@@ -92,6 +92,39 @@ Un impôt sur les sociétés plus élevé que celui des rivales éloigne en plus
 
 Chaque voisine a son PIB, sa population, son chômage, son bien-être, ses impôts et un but. Elle subit la conjoncture mondiale et la sienne, et peut entrer en crise.
 
+**Leur croissance.** Au départ d'une partie, les voisines comptent de 1 500 à 9 300 habitants. Leur taille ne suit pas la vôtre par un simple rapport : elle s'ajuste, mois après mois, vers une cible faite de plusieurs réactions. Le jeu ne montre pas ces chiffres, seulement les causes. Les valeurs sont dans le bloc `R.EL` de [js/rivaux.js](../js/rivaux.js).
+
+*L'ouverture* de chaque voisine à votre égard, en logarithme, additionne :
+
+| Cause | Élasticité ou effet | Source |
+|---|---|---|
+| Droits de douane, les vôtres et les siens | −4,5 | Head et Mayer (2014 ✓ pour l'article, valeur de mémoire) |
+| Confiance (relations de 0 à 100) | ±0,35 aux extrêmes | Guiso, Sapienza et Zingales (2009 ✓) : moins de confiance, moins d'échanges |
+| Accord de libre-échange | +0,30, en plus des droits supprimés | Baier et Bergstrand (2007 ✓) : le commerce double en dix ans environ |
+| Pactes et engagements en cours | +0,08 par pacte, +0,05 par engagement | réglage |
+| Embargo | −4 | réglage |
+
+*Sa taille* répond ensuite à :
+
+| Cause | Élasticité ou effet | Source |
+|---|---|---|
+| Votre population | 0,42, moins si elle est loin (−0,35), plus si vos économies se complètent (jusqu'à +35 %) | Moreno et Trehan (1997 ✓), Ertur et Koch (2007 ✓) : la croissance se transmet entre voisins. Valeur réglée |
+| Ouverture à votre égard, qui laisse passer plus ou moins cet élan | 0,28 | réglage. Moreno et Trehan trouvent que le commerce seul n'explique pas la transmission |
+| Accès aux marchés, qui agit sur son revenu | 0,30 | Redding et Venables (2004 ✓), valeur de mémoire |
+| Vous vendez la même chose qu'elle | −0,12 | ressemblance mesurée comme Finger et Kreinin (1979 ✓), effet réglé |
+| Votre savoir | 0,35, selon l'ouverture | Coe et Helpman (1995), Keller (2002 ✓) : la diffusion faiblit avec la distance |
+| Sa propre population, qui agit sur sa productivité | 0,05 | Combes et Gobillon (2015), ordre de grandeur ✓ |
+| Son revenu, qui attire des habitants | 1,4 | Rosen (1979), Roback (1982), valeur réglée |
+| Son cadre de vie, moins vos fumées | 1,8 | idem |
+| Son chômage | −1,2 | Blanchard et Katz (1992 ✓) : on part quand l'emploi manque |
+| Vos nouveaux habitants | la moitié vient de l'Archipel | réglage |
+
+L'élan met plus d'un an à se faire sentir, et recule cinq fois plus lentement qu'il n'avance : une cité ne se vide pas parce que la vôtre ralentit. La conjoncture des voisines suit aussi la vôtre, d'autant plus que les échanges sont forts (Frankel et Rose, 1998 ✓).
+
+Sur cinq ans, dans les vérifications, une amie avec qui l'on commerce librement grandit d'environ 10 % de plus qu'une indifférente, et une cité sous embargo de 16 % de moins. Sur douze ans, l'écart se creuse beaucoup plus.
+
+**La première rencontre.** Tant que personne ne s'est présenté, les échanges restent faibles. À 100 habitants, vous choisissez les invités, la formule, le sujet et le jour. L'effet de la visite sur les relations se partage entre les invités. Nitsch (2007 ✓) associe les visites d'État à 8 à 10 % d'exportations en plus, avec un effet bref. Les points retenus sont des réglages.
+
 **Leurs coups.** Tous les 5 à 14 mois au niveau Exigeant (12 à 30 en Promenade, 4 à 9 en Impitoyable), chacune compare neuf initiatives (baisse d'impôt, campagne touristique, chasse aux talents, aides à l'exportation, grands travaux, droits de douane, pacte avec une autre, embellissement, débauchage d'entreprise). L'attrait de chacune dépend de sa situation et de la vôtre. Elle choisit au hasard, avec une probabilité proportionnelle au carré de cet attrait.
 
 - **Concurrence fiscale** : une rivale rattrape 40 % de l'écart avec le taux moyen des autres, lentement. Devereux, Lockwood et Redoano (2008) montrent que les pays réagissent bien aux taux de leurs concurrents ✓. La valeur de 40 % est un réglage.
@@ -100,7 +133,29 @@ Chaque voisine a son PIB, sa population, son chômage, son bien-être, ses impô
 
 **Le classement** est construit comme l'indice de développement humain : la moyenne géométrique de trois notes sur 100. Richesse (logarithme du PIB par habitant, entre 12 et 100 kƒ), emploi (de 27 % à 3 % de chômage) et bien-être.
 
+### Négociations et conférences
+
+**À deux.** Une voisine demande un rendez-vous tous les onze à seize mois. Elle vient avec une à trois demandes parmi neuf sujets (droits de douane, achats, diplômes, eau, tourisme, talents, impôts, fumées, prêt), choisis selon ce qui la gêne ou l'intéresse vraiment. Pour chacune : accepter, contre-proposer, ou rien.
+
+La chance qu'une contre-proposition passe part du caractère de la voisine et de l'écart demandé. S'y ajoutent 0,8 point par point de relation au-dessus de 50, 3,5 points par point de parole, 0,3 point par point d'ambiance et 6 points si le dossier est préparé. Elle reste entre 5 % et 95 %. L'écran n'en donne qu'une idée, et seulement à qui a préparé le dossier, parlé au maire avant la séance ou cultivé son amitié.
+
+**À sept.** À partir de l'âge 2, une conférence se tient tous les 26 à 33 mois, avec trois textes au plus parmi sept (impôt minimum, air, union douanière, plancher social, secours mutuel, libre circulation, pêche). Un texte passe avec cinq signatures sur sept et n'engage que les signataires. On peut l'adoucir ou dédommager les réticents. L'idée qu'un accord large tend à être peu exigeant, et profite aussi à qui n'a pas signé, vient de Barrett (1994 ✓). L'idée que chaque maire a une marge fixée par ce qu'on accepte chez lui vient de Putnam (1988 ✓, sources secondaires).
+
+**La parole.** Un engagement dure de un à cinq ans. Certains s'appliquent seuls, d'autres demandent une réforme : le jeu dit laquelle, et la rappelle. Ne pas tenir parole pendant plus de trois mois coûte environ 10 points de relation et de la confiance. Prévenir et dénoncer coûte moins. Tenir jusqu'au bout renforce la parole, qui compte à la table suivante, dans l'esprit d'Axelrod (1984, de mémoire). Une réforme qui romprait un engagement est signalée avant le vote.
+
+Deux séances sont séparées d'au moins cinq mois. En huit ans simulés, on en compte 1,3 à 1,4 par an, conférences comprises.
+
 ## 5. Ville, logement, migrations
+
+**Le hameau.** Une partie commence avec 84 habitants environ. Plusieurs réglages rendent cette taille viable, et s'effacent quand la cité grandit :
+
+- les premiers champs sont plus productifs (terres neuves, d'après Ricardo, 1817, de mémoire) : +0,45 en logarithme, divisé par e tous les 900 habitants ;
+- sept sans-emploi sur dix aident sur la terre familiale au lieu d'être comptés chômeurs (d'après Lewis, 1954, de mémoire). La part est divisée par e tous les 450 habitants ;
+- l'Archipel verse une dotation aux petites cités, qui s'éteint au-delà de quelques milliers d'habitants ;
+- un service de proximité ajuste son personnel à la population : une école de hameau n'a qu'une classe ;
+- tant que les commerces, les bureaux ou les hôtels ne sont pas ouverts par un palier, 80 % de leur demande se reporte sur les activités ouvertes ;
+- les candidats à l'installation qui ne trouvent pas de logement forment une file, qui pousse à construire.
+
 
 - **Valeur foncière** : accessibilité à l'emploi (Hansen, 1959), agréments, services, bord de mer, pollution. Elle détermine la taille des bâtiments.
 - **Loyers** : ils montent quand l'occupation dépasse 95 %. La construction suit un q de l'immobilier (loyer actualisé sur coût).
@@ -136,14 +191,14 @@ Les équations sont les mêmes partout. Seules les conditions changent.
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| Caisse de départ | 9,0 Mƒ | 7,0 Mƒ | 5,0 Mƒ | 3,2 Mƒ |
+| Caisse de départ | 4,2 Mƒ | 3,2 Mƒ | 2,4 Mƒ | 1,7 Mƒ |
 | Dette héritée (% du PIB) | 0 | 0 | 15 | 40 |
 | Ampleur des chocs | 0,6 | 0,85 | 1,15 | 1,6 |
 | Activité des rivales | 0,5 | 0,8 | 1,1 | 1,6 |
 | Dotation reçue | 1,6 | 1,2 | 1 | 0,6 |
 | Prime demandée par les prêteurs | 0 | 0 | +0,2 pt | +0,8 pt |
 
-Parties simulées de 20 ans, 3 ou 4 par case, avec trois maires automatiques. Tous construisent selon la demande. Ce tableau date de la version précédente, avant l'agenda, les âges et l'indexation des travaux. Les mesures à jour sont en section 13.
+Parties simulées de 20 ans, 3 ou 4 par case, avec trois maires automatiques. Tous construisent selon la demande. Ce tableau date d'une version ancienne, qui commençait par un bourg, avant l'agenda, les âges et l'indexation des travaux. Les mesures à jour sont en section 13.
 
 | | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|
@@ -243,6 +298,8 @@ Ces mécanismes agissent sur des mois ou des années. Les coefficients sans ment
 
 ## 11. Progression
 
+**Paliers.** Quinze paliers de population ouvrent le jeu peu à peu, puis l'âge 3 ouvre le Conseil, les filières et les grands projets. Tant qu'une fonction est fermée, son mécanisme dort : pas de panne d'électricité avant 160 habitants, pas d'imprévu avant 225, pas de manifestation avant 500. Rien n'est donc subi sans levier pour y répondre.
+
 **Âges.** Le Bourg, La Ville, La Cité, La Métropole, puis l'âge de l'héritage. Chacun demande une partie de ses objectifs (3 sur 5, 4 sur 6, 5 sur 7, 5 sur 7), ouvre des panneaux et des réglages, et propose une vocation définitive avec son prix.
 
 **Filières.** Une cité se diversifie vers ce qui ressemble à ce qu'elle sait déjà faire (Hidalgo, Klinger, Barabási et Hausmann, 2007 ✓). La carte des métiers et ses proximités sont inventées pour le jeu.
@@ -278,7 +335,7 @@ L'énergie va de 0 à 100. Tous ces chiffres sont des réglages de jeu.
 | Jour chômé vraiment libre | +14 |
 | Sous 10 | malaise, deux jours d'arrêt |
 
-**Discours.** Dix-huit cérémonies. Un discours a cinq temps, puis des questions. L'effet d'une phrase dépend de la situation : vanter ses résultats quand le chômage est fort se paie. L'effet total sur un groupe est plafonné à ±2,8 points et disparaît en trois ou quatre mois. Les travaux sur la parole politique trouvent des effets faibles et brefs (Edwards, 2003 ✓). Antonakis et al. (2022 ✓) trouvent des effets du style charismatique dans des expériences. Ce qui dure, ce sont les promesses et les mensonges.
+**Discours.** Dix-neuf cérémonies, sans compter les négociations. Un discours a cinq temps, puis des questions. L'effet d'une phrase dépend de la situation : vanter ses résultats quand le chômage est fort se paie. L'effet total sur un groupe est plafonné à ±2,8 points et disparaît en trois ou quatre mois. Les travaux sur la parole politique trouvent des effets faibles et brefs (Edwards, 2003 ✓). Antonakis et al. (2022 ✓) trouvent des effets du style charismatique dans des expériences. Ce qui dure, ce sont les promesses et les mensonges.
 
 **Mentir ou enjoliver.** Le joueur voit le vrai chiffre avant de choisir. Être cru dépend du crédit de la mairie, de l'humeur et de ce que la personne vit elle-même. Ensuite, chaque mois, le risque d'être découvert vaut 7,2 % pour un mensonge et 2,1 % pour un embellissement, davantage si la presse était là. Si la réalité rejoint le chiffre annoncé, le risque disparaît. Barrera et al. (2020 ✓) et Nyhan et al. (2019 ✓) montrent que la correction rétablit les faits sans beaucoup changer le vote. Les coefficients restent des réglages.
 
@@ -286,23 +343,27 @@ L'énergie va de 0 à 100. Tous ces chiffres sont des réglages de jeu.
 
 ## 13. Rythme mesuré
 
-Quarante-huit parties simulées de 16 ans, douze par niveau, avec une mairie automatique qui construit selon la demande, vote des lois et honore ses rendez-vous. Année médiane d'arrivée à chaque âge :
+Seize parties simulées de douze ans, quatre par niveau, avec une mairie automatique qui construit selon la demande, vote des lois, négocie et honore ses rendez-vous. Année médiane d'arrivée à chaque âge :
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| La Ville | 1,3 | 1,3 | 1,4 | 1,3 |
-| La Cité | 3,0 | 5,1 | 4,7 | 6,2 |
-| La Métropole | 9,1 | 10,4 | 9,3 | 11,6 |
-| Habitants à l'an 16 | 1 300 à 3 100 | 1 300 à 3 100 | 700 à 2 900 | 700 à 2 600 |
-| Dette la plus haute (% du PIB) | 8 à 26 | 7 à 27 | 15 à 30 | 35 à 59 |
+| La Ville | 3,2 | 3,5 | 3,4 | 3,6 |
+| La Cité | 4,8 | 5,4 | 5,3 | 5,8 |
+| La Métropole | 8,9 | 9,7 | 9,4 | 10,6 |
+| Habitants à l'an 12 | 3 800 à 5 100 | 2 800 à 5 100 | 2 800 à 6 200 | 3 000 à 4 800 |
+| Dette la plus haute en fin d'année (% du PIB) | 2 à 3 | 2 à 5 | 6 | 16 |
+| Négociations et conférences | 14 à 15 | 13 à 14 | 13 à 15 | 14 |
 
-Deux parties sur 48 n'ont pas atteint La Métropole. Une seconde mairie automatique, qui mène aussi une politique écologique, atteint le dernier âge entre l'an 14 et l'an 18 dans quatre parties sur six. Ces programmes jouent sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
+Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 0,5, voisines 1,7, école 3, courrier 6, eau 8, comptes 9, commerces 11, santé 13, loisirs 15, bureaux 18, transports 22, dette 23, cantons 30, fêtes 35, laboratoire 42, Conseil 47, filières 48, grands projets 51.
+
+Les seize parties ont atteint La Métropole. L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
 
 ## 14. Limites connues
 
 - Un seul modèle de ménage par groupe : pas d'âge fin, de patrimoine hétérogène ni d'anticipations rationnelles.
 - Pas de politique monétaire : la cité subit le taux de l'union.
 - Les rivales sont décrites par quelques grandeurs, sans budget détaillé ni élections. Elles réagissent, mais ne planifient pas.
+- Les élasticités des voisines viennent d'études sur des pays ou de grandes régions. Les appliquer à des cités de quelques milliers d'habitants est un choix de jeu.
 - L'étude d'impact suppose la carte presque fixe à court terme et ne prévoit ni la rue ni les événements.
 - Les baisses de services publics agissent surtout sur la satisfaction et l'attractivité. Leur effet sur la productivité est lent.
 - Les coefficients de satisfaction, de confiance et de défaut sont des réglages de jeu, sans source empirique.
@@ -312,10 +373,16 @@ Deux parties sur 48 n'ont pas atteint La Métropole. Une seconde mairie automati
 
     node tests/econ.test.js
     node tests/systemes.test.js
+    node tests/paliers.test.js
+    node tests/voisins.test.js
 
 La première suite contrôle 33 propriétés : concordance des PIB par la production et la dépense, équilibre des comptes, tous les curseurs à leurs extrêmes, signes attendus des réformes, courbe de Laffer, prêts, défaut, sauvegarde, calendrier, calcul au jour le jour, niveaux, rivales, dossiers.
 
 La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, adjoints, sauvegarde en plein rendez-vous, même résultat à toutes les vitesses, dix-huit cérémonies, promesses, mensonges, mécanismes lents, prix des travaux, cagnotte, et quatre parties automatiques de douze ans.
+
+La troisième en contrôle 22 : départ au hameau, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties.
+
+La quatrième en contrôle 20 : croissance des voisines selon vos choix, chaque sujet et chaque réponse de négociation, engagements tenus, rompus ou dénoncés, vote à cinq sur sept, fréquence des invitations, sauvegarde.
 
 ## 16. Sources consultées en ligne
 
@@ -357,6 +424,20 @@ La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, ad
 - [Corak (2013), inégalités et mobilité](https://docs.iza.org/dp7520.pdf) et [Chetty et Hendren](https://www.nber.org/papers/w23001)
 - [Algan et Cahuc (2010), confiance et croissance](https://ideas.repec.org/p/hal/spmain/hal-03384693.html)
 - [Sokolova et Sorensen (2021), monopsone](https://docs.iza.org/dp11966.pdf)
+
+**Voisines et négociations** (résumés et notices)
+
+- [Moreno et Trehan (1997)](https://ideas.repec.org/a/kap/jecgro/v2y1997i4p399-418.html) et [Ertur et Koch (2007)](https://econpapers.repec.org/RePEc:jae:japmet:v:22:y:2007:i:6:p:1033-1062), croissance entre voisins
+- [Head et Mayer (2014), équations de gravité](https://www.cepii.fr/PDF_PUB/wp/2013/wp2013-27.pdf) : la valeur de l'élasticité n'a pas été relue dans le texte
+- [Guiso, Sapienza et Zingales (2009), confiance et échanges](https://www.nber.org/papers/w11005)
+- [Baier et Bergstrand (2007), effet des accords](https://ideas.repec.org/p/fip/fedawp/2005-03.html), version de travail
+- [Redding et Venables (2004), accès aux marchés](https://eprints.lse.ac.uk/3714)
+- [Keller (2002), diffusion des techniques](https://www.nber.org/papers/w7509)
+- [Frankel et Rose (1998), échanges et conjoncture](https://www.nber.org/papers/w5700)
+- [Blanchard et Katz (1992), évolutions régionales](https://www.brookings.edu/articles/regional-evolutions)
+- [Finger et Kreinin (1979), ressemblance des exportations](https://www.econbiz.de/Record/a-measure-of-export-similarity-and-its-possible-uses-finger/10005393131), notice
+- [Nitsch (2007), visites d'État](https://econpapers.repec.org/RePEc:bla:worlde:v:30:y:2007:i:12:p:1797-1816)
+- [Barrett (1994), accords qui tiennent seuls](https://ideas.repec.org/a/oup/oxecpp/v46y1994i0p878-94.html)
 
 **Ville, logement, environnement**
 

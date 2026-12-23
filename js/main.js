@@ -4,8 +4,8 @@
 (function (root) {
 'use strict';
 const { City: C, Scene: Sc, Gfx: G, UI: U, Audio2: Au, Data: D, Icons: Ic, Models } = root, Gm = {}, h = U.h, $ = id => document.getElementById(id); const KEY = 'florin.save', KO = 'florin.opt', KB = 'florin.copies';
-Gm.opt = { ps: 2, tod: 'cycle', rain: 1, son: 1, vol: .5, mus: .6, sens: 1, bob: 1, cer: 'choix', cons: 1 }; try { Object.assign(Gm.opt, JSON.parse(localStorage.getItem(KO) || '{}')); } catch (e) { /* stockage indisponible */ }
-Gm.apply = function () { const o = Gm.opt; Sc.dayCycle = o.tod === 'cycle'; Sc.fixTod = null; if (o.tod !== 'cycle') Sc.tod = { jour: .45, soir: .74, nuit: .95 }[o.tod]; Sc.noRain = !o.rain; Au.on = !!o.son; Au.vol = o.vol; Au.mus = o.mus; Au.set(); try { localStorage.setItem(KO, JSON.stringify(o)); } catch (e) { /* rien */ } };
+Gm.opt = { ps: 2, tod: 'cycle', rain: 1, son: 1, vol: .5, mus: .6, sens: 1, bob: 1, cer: 'choix', cons: 1, jour: 2 }; try { Object.assign(Gm.opt, JSON.parse(localStorage.getItem(KO) || '{}')); } catch (e) { /* stockage indisponible */ }
+Gm.apply = function () { const o = Gm.opt; Sc.dayCycle = o.tod === 'cycle'; Sc.fixTod = null; if (o.tod !== 'cycle') Sc.tod = { jour: .45, soir: .74, nuit: .95 }[o.tod]; Sc.noRain = !o.rain; Au.on = !!o.son; Au.vol = o.vol; Au.mus = o.mus; Au.set(); if (!(o.jour >= 1 && o.jour <= 10)) o.jour = 2; U.duree(); try { localStorage.setItem(KO, JSON.stringify(o)); } catch (e) { /* rien */ } };
 /* ---------- Sauvegarde dans le navigateur ---------------------------------------------------------
    La partie vit dans le stockage local, comme dans les jeux à clics : rien ne part sur un serveur.
    Trois copies automatiques, un code à copier et un fichier servent de roue de secours.            */
@@ -39,8 +39,8 @@ Gm.coffre = function (b, S) {
   b.append(h('div.row', { style: 'margin-top:12px' }, B('Retour à l\'accueil', () => Gm.toTitle(), 'sm'), B('Effacer la partie', () => Gm.effacer(), 'sm'))); void S;
 };
 function start(S, fresh) {
-  if (fresh) S.day = 8 / 24; Sc.caler(S.day % 1); Sc.attach(S); U.title = false; $('titre').hidden = true; $('jeu').hidden = false; U.attach(S); Gm.apply(); Au.start(); if (fresh) {  Sc.goal.view = 17; Sc.goal.yaw = Math.PI / 4; Gm.save(); S.tuto = {}; U.dialog({ ic: 'fleur', title: 'Bienvenue à ' + S.name, text: 'Le bourg compte ' + U.num(S.pop) + ' habitants, un hôtel de ville et ' + U.kf(S.econ.cash) + ' en caisse. À vous de le faire grandir, de fixer ses règles et de le représenter. Six cités voisines veulent prospérer elles aussi, et ne vous feront pas de cadeau.', body: h('p.mut', 'La visite guidée prend cinq minutes. La partie s\'enregistre toute seule dans ce navigateur.'), fin: [{ t: 'Commencer sans visite', f: () => { S.tuto.fin = 1; U.cat('zone'); } }, { t: 'Suivre la visite', c: 'pri', f: () => root.Tuto.start(S) }] }); }
-  else if (S.tuto && S.tuto.i && !S.tuto.fin) root.Tuto.start(S);
+  if (fresh) S.day = 8 / 24; Sc.caler(S.day % 1); Sc.attach(S); U.title = false; $('titre').hidden = true; $('jeu').hidden = false; U.attach(S); Gm.apply(); Au.start(); if (fresh) {  Sc.goal.view = 12.5; Sc.goal.yaw = Math.PI / 4; Gm.save(); S.tuto = {}; U.dialog({ ic: 'fleur', title: 'Bienvenue à ' + S.name, text: 'Un hameau de ' + U.num(S.pop) + ' habitants : une mairie, une place, onze maisons, deux boutiques et des champs. Il y a ' + U.kf(S.econ.cash) + ' en caisse. Pour commencer, il suffit de tracer des rues et d\'ouvrir des terrains. Le reste viendra peu à peu, à mesure que le hameau grandira.', body: h('p.mut', 'La visite prend deux minutes. La partie s\'enregistre toute seule dans ce navigateur.'), fin: [{ t: 'Commencer sans visite', f: () => { S.tuto.fin = 1; U.cat('zone'); } }, { t: 'Suivre la visite', c: 'pri', f: () => root.Tuto.start(S) }] }); }
+  else if (S.tuto && (S.tuto.l || S.tuto.i && !S.tuto.fin)) root.Tuto.start(S);
 }
 Gm.start = start;
 Gm.toTitle = function (over) { root.Tuto.stop(); if (!over) Gm.save(); U.close(); U.pick(null); U.info(null); U.title = true; title(); };
@@ -52,9 +52,9 @@ function title() {
 let last = 0, acc = 0, slow = 0, keep = 0;
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; const S = U.S || Gm.demo, Pv = root.Pov, pov = Pv.on, run = U.title || pov ? 0 : U.busy ? 0 : U.speed; const dpr = Math.min(2, devicePixelRatio || 1); G.cam.ps = Math.max(1, Math.round(Gm.opt.ps * dpr)); G.resize(dpr);
-  try { if (run && S) C.advance(S, dt / 60 * run); if (pov) { if (!U.busy) Pv.step(dt); acc += dt; if (acc > .5) { acc = 0; U.hud(); root.Tuto.tick(); } Sc.frame(dt, 1); return; } if (!U.title) { U.queue(); U.keys(dt); acc += dt; keep += dt; if (acc > .25) { acc = 0; U.hud(); root.Tuto.tick(); } if (keep > 60) { keep = 0; Gm.save(); } } else Sc.goal.yaw += dt * .02; Sc.hour = U.speed <= 1 && !U.title ? S.day % 1 : null; Sc.frame(dt, U.title ? 1 : run ? Math.min(2, run) : 0); } catch (e) { if (!slow++) console.error(e); }
+  try { if (run && S) C.advance(S, dt / 60 / Gm.opt.jour * run); if (pov) { if (!U.busy) Pv.step(dt); acc += dt; if (acc > .5) { acc = 0; U.hud(); root.Tuto.tick(); } Sc.frame(dt, 1); return; } if (!U.title) { U.queue(); U.keys(dt); acc += dt; keep += dt; if (acc > .25) { acc = 0; U.hud(); root.Tuto.tick(); } if (keep > 60) { keep = 0; Gm.save(); } } else Sc.goal.yaw += dt * .02; Sc.hour = U.speed <= 1 && !U.title ? S.day % 1 : null; Sc.frame(dt, U.title ? 1 : run ? Math.min(2, run) : 0); } catch (e) { if (!slow++) console.error(e); }
 }
 addEventListener('beforeunload', () => Gm.save()); document.addEventListener('visibilitychange', () => { if (document.hidden) Gm.save(); });
-Gm.boot = function () { if (!G.init($('vue'))) { $('pasgl').hidden = false; return; } Models.init(); Gm.demo = C.create({ seed: 7, name: 'Florin' }); Sc.attach(Gm.demo); Sc.tod = .36; Gm.apply(); title(); requestAnimationFrame(frame); };
+Gm.boot = function () { if (!G.init($('vue'))) { $('pasgl').hidden = false; return; } Models.init(); Gm.demo = C.create({ seed: 7, name: 'Florin', vitrine: 1 }); Sc.attach(Gm.demo); Sc.tod = .36; Gm.apply(); title(); requestAnimationFrame(frame); };
 root.Game = Gm; const f = document.fonts && document.fonts.load ? Promise.race([document.fonts.load("700 20px 'Florin Pixel'"), new Promise(r => setTimeout(r, 1200))]) : Promise.resolve(); f.then(Gm.boot, Gm.boot);
 })(window);

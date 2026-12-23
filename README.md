@@ -7,9 +7,42 @@ Jeu de gestion d'une cité, en 3D pixel art, jouable dans un navigateur.
 ## Lancer
 
 En ligne avec le lien ci-dessus, ou en téléchargeant ce dossier : double-cliquez alors sur `index.html`. Rien à installer, pas besoin d'Internet.
-Vérifié dans Chrome, sur ordinateur et en taille téléphone. Il faut un navigateur récent avec WebGL 2.
+Vérifié dans Chrome, sur ordinateur et en taille téléphone, et avec le moteur de Safari sur ordinateur. Il faut un navigateur récent avec WebGL 2.
 
-Un tutoriel guide les premières minutes. On peut le passer.
+## Comment ça commence
+
+Un hameau : une mairie, quelques maisons, des champs, 84 habitants. Au début, on trace des rues, on bâtit, on cultive, et c'est tout.
+
+Le reste arrive avec les habitants. Chaque palier ouvre une partie du jeu, avec une courte leçon que l'on peut passer et revoir dans « Aide ».
+
+| Habitants | Ce qui s'ouvre |
+|---|---|
+| 86 | Jardins, promenade à pied, moral |
+| 100 | Agenda, cités voisines, première rencontre à organiser |
+| 120 | École, inaugurations |
+| 140 | Courrier, journal |
+| 160 | Énergie et eau |
+| 175 | Budget et impôts |
+| 195 | Commerces, petits immeubles |
+| 225 | Santé, sécurité, imprévus |
+| 260 | Culture, loisirs, visiteurs |
+| 300 | Bureaux, revenu et salaire minimum |
+| 340 | Transports |
+| 380 | Dette et prêts |
+| 430, âge 2 | Cantons |
+| 500, âge 2 | Jours fériés, manifestations |
+| 600, âge 2 | Laboratoire |
+| Âge 3 | Conseil et lois, filières, grands projets |
+
+Dans « Partie et réglages », on peut aussi tout ouvrir d'un coup.
+
+## Les voisines
+
+Six cités grandissent à côté de la vôtre, selon ce que vous faites : vos échanges, vos droits de douane, votre parole, votre savoir, vos fumées. Le jeu dit ce qui les porte et ce qui les freine.
+
+Une fois par an environ, l'une d'elles demande à négocier. Plus rarement, les sept cités se réunissent pour écrire des règles communes. Vous vous asseyez à la table, et pour chaque demande vous acceptez, contre-proposez ou refusez. Parler aux maires avant de s'asseoir aide à savoir ce qu'ils accepteront. On peut aussi négocier depuis le bureau, envoyer quelqu'un de l'équipe ou décliner.
+
+Ce qui est signé se retrouve dans « Cités voisines ». Ne pas tenir parole coûte cher.
 
 ## Sauvegarde
 
@@ -24,9 +57,11 @@ Vider les données du navigateur efface tout. Exportez de temps en temps.
 
 | Vitesse | Durée d'un jour | Durée d'un mois | Durée d'un mandat (4 ans) |
 |---|---|---|---|
-| 1 | 1 minute | 30 minutes | 24 heures |
-| 2 | 10 secondes | 5 minutes | 4 heures |
-| 3 | 2 secondes | 1 minute | 48 minutes |
+| 1 | 2 minutes | 1 heure | 48 heures |
+| 2 | 20 secondes | 10 minutes | 8 heures |
+| 3 | 4 secondes | 2 minutes | 1 h 36 |
+
+La durée d'un jour se règle dans « Partie et réglages » : 1, 2, 3 ou 5 minutes.
 
 Quatre niveaux au choix en fondant la cité : Promenade, Équilibre, Exigeant (proposé par défaut), Impitoyable. Les règles économiques ne changent pas, seules les conditions de départ et la dureté du monde changent.
 
@@ -54,7 +89,9 @@ Pendant une sortie ou une cérémonie, à hauteur d'yeux :
 | Choisir une réponse | 1 à 9 |
 | Se soulager | P |
 | Frapper | F |
-| Quitter | échap |
+| Rentrer | échap |
+
+Si la souris a disparu, échap la rend et ramène à la mairie.
 
 Sur téléphone, un disque sert à marcher et des boutons remplacent les touches.
 
@@ -64,7 +101,9 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 |---|---|
 | `js/econ.js` | Moteur économique, indépendant de l'affichage |
 | `js/data.js` | Contenu : bâtiments, lois, partis, cantons, voisins, événements |
-| `js/rivaux.js` | Les six cités rivales : buts, coups, classement |
+| `js/rivaux.js` | Les six cités rivales : croissance, buts, coups, classement |
+| `js/nego.js` | Négociations, conférences et engagements |
+| `js/paliers.js` | Ce qui s'ouvre, et quand |
 | `js/savoir.js` | Fiches « Comprendre » et dossiers du maire |
 | `js/societe.js` | Fêtes, jours fériés, manifestations, foule |
 | `js/city.js` | Carte, construction, politique, sauvegarde |
@@ -76,11 +115,13 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `js/discours.js`, `js/paroles.js` | Cérémonies, discours, conversations et leurs textes |
 | `js/frasques.js` | Mensonges et écarts de conduite |
 | `js/pov.js`, `js/habitants.js`, `js/peuple.js` | Promenade à hauteur d'yeux et habitants |
-| `js/tuto.js` | Tutoriel et conseils |
+| `js/tuto.js` | Visite du début, leçons des paliers et conseils |
 | `js/panels2.js` | Panneaux de la progression |
 | `js/audio.js`, `js/main.js` | Son, démarrage, sauvegardes |
 | `docs/MODELE.md` | Équations, calibration, sources, limites |
 | `tests/econ.test.js` | 33 vérifications : `node tests/econ.test.js` |
 | `tests/systemes.test.js` | 59 vérifications : `node tests/systemes.test.js` |
+| `tests/paliers.test.js` | 22 vérifications : `node tests/paliers.test.js` |
+| `tests/voisins.test.js` | 20 vérifications : `node tests/voisins.test.js` |
 
 Pour changer l'équilibre du jeu, commencez par `js/data.js` (niveaux `D.DIFF`, coûts, effets des lois) et le bloc `PRM` en tête de `js/econ.js`.

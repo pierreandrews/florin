@@ -51,6 +51,10 @@ const PRM = E.PRM = {
   lieu: .35,                    // sensibilité de la localisation du capital à l'écart d'impôt sur les sociétés
   Kmin: 150,                    // capital informel minimal par secteur
   ev0: .10,                     // part non déclarée des bases auto-déclarées, au contrôle et à la confiance de départ
+  chantier: 1.0,                // travaux que la cité peut réaliser elle-même, en part de sa production mensuelle
+  neuve: .45,                     // terres neuves : avantage de productivité des premiers champs, qui s'use quand la cité s'étend (réglage de jeu, d'après Ricardo, 1817)
+  terre: .70,                    // part des sans-emploi qui aident sur la terre familiale dans un hameau (réglage de jeu, d'après Lewis, 1954)
+  appel: .10,                   // part des postes vacants qui attirent un travailleur chaque mois (Blanchard & Katz, 1992)
   hyst: .22                     // trace durable du chômage passé dans le chômage structurel
 };
 /* Paramètres que la cité ne connaît pas : chaque partie tire les siens dans la fourchette des
@@ -163,6 +167,10 @@ E.neutralGrid = function (pop) {
   };
 };
 
+/* Dotation de l'Archipel (kƒ par mois) : une part fixe, une part qui suit le nombre d'habitants, puis elle
+   s'éteint quand la cité peut vivre de ses impôts. Réglage de jeu. */
+E.dotation = N => (20 + 72 * N / (N + 100)) * Math.exp(-N / 2500);
+
 /* ---------- Barème de l'impôt sur le revenu -------------------------------- */
 E.atr = (P, x) => clamp(1 - (1 - P.ir) * Math.pow(Math.max(x, .05), -P.prog), -.25, .85);
 E.mtr = (P, x) => clamp(1 - (1 - P.prog) * (1 - P.ir) * Math.pow(Math.max(x, .05), -P.prog), 0, .92);
@@ -187,13 +195,14 @@ E.step = function (s, G, P, opt) {
   s.cycle = clamp(s.cycle * .965 + eps, -.09, .09);
   s.frontier *= 1 + .010 / 12;
   // Concurrence fiscale : chaque cité suit en partie les taux des autres (Devereux, Lockwood & Redoano, 2008)
-  const wt = j => Math.sqrt(j.gdp), wMe = Math.sqrt((s.gdpS || 1e4) * 12), gv = j => j.gdp * (1 + (j.cy || 0)) / Math.pow(j.dist, 1.1);
+  const wt = j => Math.sqrt(j.gdp), wMe = Math.sqrt((s.gdpS || 1e4) * 12), ech = s.ech || 1, gv = j => j.gdp / ech * (1 + (j.cy || 0)) / Math.pow(j.dist, 1.1); // ech : taille moyenne de l'Archipel, qui suit en partie la vôtre (rivaux.js)
   let nW = wMe, nD = wMe * (P.is - .25), nI = wMe * P.is; for (const j of s.partners) { const w = wt(j); nW += w; nD += w * (j.is - (j.is0 || j.is)); nI += w * j.is; }
   const isM = nI / nW; let riW = 0, ri = 0, trW = 0, tr = 0;
   for (const j of s.partners) {
     if (j.tour) j.tour += (1 - j.tour) * .012; const w = wt(j), is0 = j.is0 || j.is; j.is += (clamp(is0 + PRM.alignIS * (nD - w * (j.is - is0)) / (nW - w), .06, .40) - j.is) * .04;
     j.gdp *= 1 + (j.g + (j.bg || 0) - .05 * (j.is - isM)) / 12; if (j.sanction > 0) j.sanction--;
-    const g0 = (j.gdp0 || j.gdp / s.frontier) / Math.pow(j.dist, 1.1); riW += g0; ri += g0 * j.gdp * (1 + (j.cy || 0)) / ((j.gdp0 || j.gdp / s.frontier) * s.frontier);
+    const g1 = j.gdp / (j.tl == null ? ech : Math.exp(j.tl)), // revenu relatif, à taille égale
+      g0 = (j.gdp0 || g1 / s.frontier) / Math.pow(j.dist, 1.1); riW += g0; ri += g0 * g1 * (1 + (j.cy || 0)) / ((j.gdp0 || g1 / s.frontier) * s.frontier);
     const ts = g0 * j.spec.tourisme; trW += ts; tr += ts * (j.tour || 1);
   }
   ri /= riW; tr /= trW; o.rival = ri; o.rivalTour = tr;          // prospérité et attrait touristique des rivales, 1 au départ
@@ -217,7 +226,7 @@ E.step = function (s, G, P, opt) {
   let tAvg = 0, tW = 0; for (const j of s.partners) { const g = gv(j); tAvg += g * (j.our == null ? P.douane : j.our); tW += g; } tAvg /= tW; o.tAvg = tAvg;
   const inputs = { agri: .12, indus: .22, commerce: .10, bureaux: .08, tourisme: .10 };
   const A = {};
-  for (const k of SECT) A[k] = PRM.A0[k] * s.frontier * Math.exp(lnA + regS[k] - inputs[k] * (tAvg - .05) + m('tfp') + m('tfp_' + k));
+  for (const k of SECT) A[k] = PRM.A0[k] * s.frontier * Math.exp(lnA + regS[k] - inputs[k] * (tAvg - .05) + m('tfp') + m('tfp_' + k) + (k === 'agri' ? PRM.neuve * Math.exp(-N / 900) : 0));
 
   /* --- 2. Coût du travail et offre de travail ---------------------------- */
   const hoursF = Math.pow(P.heures / 35, .85);
@@ -293,6 +302,8 @@ E.step = function (s, G, P, opt) {
   // Investissement (décidé le mois précédent) et achats publics
   const pubInv = s.Ibac * .16; s.Ibac -= pubInv;            // chantiers publics étalés dans le temps
   const Ipriv = s.Iprev, I = Ipriv + pubInv;
+  // Un petit lieu ne peut pas tout bâtir lui-même : au-delà d'un mois de sa production, l'essentiel des chantiers revient à des entreprises des autres cités
+  const seuilI = PRM.chantier * (s.gdpS || N * 2.6), Iloc = Math.min(I, seuilI) + .15 * Math.max(0, I - seuilI), Iext = I - Iloc; o.Iext = Iext;
   // Soins : 11,5 % du PIB à structure d'âge moyenne ; un retraité coûte environ 3,5 fois un actif
   const careW = .5 * s.J + .75 * wAct + 2.6 * s.S, careU = .115 * (s.gdpS || N * 2.6) / N, soins = careU * careW * (P.soins == null ? .78 : P.soins), gSoin = careU * ((P.soins == null ? .78 : P.soins) - .78);
   const ctrl = .0030 * (s.gdpS || N * 2.6) * (pq('audit') - .3); // agents du contrôle fiscal
@@ -312,7 +323,7 @@ E.step = function (s, G, P, opt) {
   // Exportations : gravité + variétés (Krugman, 1980)
   const Xj = s.partners.map(() => 0), Mj = s.partners.map(() => 0);
   for (const k of SECT) {
-    abs[k] = C[k] + I * PRM.invMix[k] + Gp * PRM.pubMix[k];
+    abs[k] = C[k] + Iloc * PRM.invMix[k] + Gp * PRM.pubMix[k];
     const sig = PRM.sigma[k], h = clamp(PRM.home[k] + m('home'), .02, .98);
     const a = h * Math.pow(s.p[k], 1 - sig), b = (1 - h) * Math.pow(pm[k], 1 - sig);
     sd[k] = a / (a + b);
@@ -361,7 +372,7 @@ E.step = function (s, G, P, opt) {
     const lack = need[q] - avail[q], extra = avail[q + 1] - need[q + 1];
     if (lack > 0 && extra > 0) { const mv = Math.min(lack, extra * .4); avail[q] += mv; avail[q + 1] -= mv; }
   }
-  const rat = need.map((x, q) => x > 0 ? Math.min(1, avail[q] / x) : 1);
+  const rat = need.map((x, q) => x > 0 ? Math.min(1, avail[q] / x) : 1), vide = o.vide = need.map((x, q) => Math.max(0, x - avail[q])); // postes que personne n'occupe
   const Y = {}, Q = {}, emp = {}; let contained = 0, keyn = 0, emTot = 0;
   const Eq = pub.slice();
   let wagebill = 0, GVA = 0, imports = 0, exportsN = 0, tariffs = 0, carbonRev = 0, emis = 0, pollCost = 0;
@@ -411,7 +422,7 @@ E.step = function (s, G, P, opt) {
     s.qs[k] += (clamp(mrpk / ucE * Math.exp(-H.lieu * isGap), 0, 3) - s.qs[k]) * .14; const qt = s.qs[k]; qTobin[k] = qt; // anticipations adaptatives
     const cap = G.Kcap[k] + PRM.Kmin;
     const gK = clamp(.05 * (qt - 1), -.005, .04);
-    const fill = qt > 1 && cap > s.K[k] ? .06 * (cap - s.K[k]) * Math.min(1, (qt - 1) * 4) : 0; // équipement des locaux neufs
+    const fill = qt > 1 && cap > s.K[k] ? (.06 + .40 * Math.exp(-N / 400)) * (cap - s.K[k]) * Math.min(1, (qt - 1) * 4) : 0; // équipement des locaux neufs
     const K1 = Math.max(PRM.Kmin * .8, Math.min(s.K[k] + Math.max(s.K[k] * gK, fill), Math.max(cap, s.K[k] * .97)));
     const inv = Math.max(0, K1 - s.K[k] + PRM.delta / 12 * s.K[k]);
     subvCost += inv * (P.subvS === k ? P.subv : 0); invest += inv; s.K[k] = K1;
@@ -422,9 +433,13 @@ E.step = function (s, G, P, opt) {
     s.p[k] = clamp(s.p[k] * Math.exp(gap > 0 ? .045 * gap : .032 * gap), .45, 2.6 * Math.max(1, pm[k] / 1.2));
     if (s.p[k] > pm[k] * 1.6 && k !== 'commerce') s.p[k] += (pm[k] * 1.6 - s.p[k]) * .1;
   }
+  imports += Iext; s.partners.forEach((j, i) => { Mj[i] += Iext * mw.indus[i]; });
   s.Ystar = notional;
 
   /* --- 5. Salaires : courbe de Phillips augmentée / courbe de salaire ------ */
+  // Au hameau, ceux qui n'ont pas d'emploi aident sur la terre de la famille au lieu d'être comptés chômeurs (Lewis, 1954). Cela s'efface quand la cité grandit.
+  const uT = [0, 1, 2].map(q => clamp(1 - Eq[q] / Math.max(LF[q], 1), .005, .95)), ter = PRM.terre * Math.exp(-N / 450);
+  o.aides = 0; for (let q = 0; q < 3; q++) { const x = ter * [1, .8, .4][q] * Math.max(0, LF[q] - Eq[q]); LF[q] -= x; o.aides += x; }
   const u = [0, 1, 2].map(q => clamp(1 - Eq[q] / Math.max(LF[q], 1), .005, .95));
   const nat = [.075, .055, .04].map((b, q) => clamp(b + .09 * (P.chom - .57) + .012 * epl + (q === 0 ? .03 * (P.rsa - .35) + 1.1 * exc : 0) + m('unat') + clamp(PRM.hyst * ((s.ul == null ? .075 : s.ul) - .075), -.008, .05), .02, .22));
   const piL = o.pi0 = s.piCpi || 0;
@@ -496,7 +511,7 @@ E.step = function (s, G, P, opt) {
   const pubW = pub[0] * w[0] + pub[1] * w[1] + pub[2] * w[2];
   const rev = {
     ir: IR, cot: (wagebill + pubW) * P.cot, is: taxIS, tva: tvaIn, peage, fonc: foncRes + taxFoncPro,
-    douane: tariffs, carbone: carbonRev, sejour, ifi: wealthTax, autres: 85 * (G.px || 1) * (G.dot == null ? 1 : G.dot) * Math.exp(-N / 2500) + m('rev') * N / 1000 }; // dotation de l'Archipel aux petites cités
+    douane: tariffs, carbone: carbonRev, sejour, ifi: wealthTax, autres: E.dotation(N) * (G.px || 1) * (G.dot == null ? 1 : G.dot) + m('rev') * N / 1000 }; // dotation de l'Archipel aux petites cités
   const rdBase = .06 * s.p.bureaux * Q.bureaux + .03 * s.p.indus * Q.indus;
   const rd = rdBase * (1 + 1.1 * P.rd / (1 - Math.min(P.rd, .8) * .5));
   const interest = s.debt * s.rate / 12;
@@ -563,7 +578,7 @@ E.step = function (s, G, P, opt) {
   const hd = Math.pow(clamp(yR, .5, 2.5), .35) * Math.pow(s.R / (PRM.R0 * s.frontier), -.35) * (1 + .5 * P.apl * .45);
   const meub = clamp(.35 * over * (1 - pq('meubles')), 0, .08), hs = G.housing * (1 - meub); o.meub = meub; // logements retirés aux habitants
   const occ = N * hd / Math.max(hs, 1); o.occ = N / Math.max(G.housing, 1); o.occD = occ;
-  s.R = clamp(s.R * (1 + clamp(.07 * (occ - .95), -.012, .03)), .1, 4);
+  s.R = clamp(s.R * (1 + clamp(.07 * (occ + Math.min(.3, .6 * (s.file || 0) / Math.max(hs, 1)) - .95), -.012, .03)), .1, 4); // les familles qui attendent font aussi monter les loyers
   const cost = PRM.Hcost * (1 + .30 * P.constr) * (.75 + .25 * s.p.indus) * (1 + .45 * P.hlm);
   const qH = Rpaid * 12 * (1 - P.fonc * .4 - .24) * (1 + m('housing')) / (cost * (PRM.rstar + PRM.pass * spread + .037)); o.qH = qH;
   o.burden = sum(rentG) / Math.max(1, sum(yd)); o.burdenQ1 = rentG[0] / Math.max(1, yd[0]);
@@ -584,6 +599,7 @@ E.step = function (s, G, P, opt) {
   const serv = -(.30 * lack(G.cov.edu) + .32 * lack(G.cov.sante) + .22 * lack(G.cov.secu) + .16 * lack(G.cov.culture) + .15 * lack(G.cov.vert));
   const amen = G.amenity + m('amen') - .006 * s.poll - .25 * G.commute - .10 * smooth(.3, 1, over) - .5 * (1 - short);
   let mig = 0; const migQ = [0, 0, 0]; o.V = [];
+  const pion = Math.exp(-N / 500);                          // terres à prendre : un lieu qui se fonde attire au-delà de sa taille, s'il y a du travail
   const pol = [.4, 1, 1.3][P.immig] * (1 + m('mig'));
   const vac = Math.max(0, hs * .985 - (s.J + sum(s.A) + s.S));
   const partA = .5 * s.partners.reduce((a, j) => a + j.amen, 0) / s.partners.length;
@@ -594,7 +610,7 @@ E.step = function (s, G, P, opt) {
     const V = .48 * Math.log(ey / cpi / ref) + 0.10 + .55 * serv + .60 * amen - partA - (q === 2 ? 2.2 * P.ifi : 0) - .12 * Math.max(0, (o.debtR || 0) - .7) + .25 * s.conf - (s.cash < 0 ? .10 : 0) - .35 * Math.log(ri) + m('V') + m('V' + q);
     o.V[q] = V;
     const sel = P.immig === 0 ? [.5, .8, 1.3][q] : P.immig === 1 ? [.8, 1, 1.3][q] : 1;
-    const inn = (s.A[q] * .0125 + [2.6, 1.8, .8][q]) * Math.exp(1.7 * Math.min(V, .5)) * pol * sel, out = s.A[q] * .0042 * Math.exp(-2 * Math.max(V, -1));
+    const inn = (s.A[q] * .0125 + [2.6, 1.8, .8][q] + [14, 9, 3][q] * pion * clamp(1.3 - 3 * uT[q], .2, 1.1) + PRM.appel * vide[q]) * Math.exp(1.7 * Math.min(V, .5)) * pol * sel, out = s.A[q] * .0042 * Math.exp(-2 * Math.max(V, -1));
     const mv = inn - out;
     migQ[q] = mv; mig += mv;
   }
@@ -606,7 +622,10 @@ E.step = function (s, G, P, opt) {
     s.A[q] = Math.max(1, s.A[q] + mv); s.J = Math.max(1, s.J + mv * .35); s.S = Math.max(1, s.S + mv * .10); mig += mv * 1.45;
   }
   o.mig = mig; o.births = births; o.deaths = die; o.pop = s.J + sum(s.A) + s.S; o.dep = s.S / wAct;
-  s.demand.R = clamp((qH - 1) * 1.6, -1, 1) * (qH > 1 ? smooth(.80, .97, o.occ + .5 * Math.min(ask / Math.max(N, 1), .1)) : 1);
+  // Bâtir : le loyer paie-t-il le chantier ? Et des familles attendent-elles un toit ? Là où le terrain est libre,
+  // l'offre suit la demande au prix coûtant (Glaeser & Gyourko, 2018)
+  const file = o.file = s.file = ask * (1 - lim), prix = clamp((qH - 1) * 1.6, -1, 1) * (qH > 1 ? smooth(.80, .97, o.occ + .5 * Math.min(ask / Math.max(N, 1), .1)) : 1);
+  s.demand.R = Math.max(prix, clamp(file / (N * .045 + 16), 0, 1) * smooth(.70, .92, qH));
   o.demand = Object.assign({}, s.demand);
 
   /* --- 14. Bien-être et satisfaction (aversion aux pertes : Kahneman & Tversky) ------- */

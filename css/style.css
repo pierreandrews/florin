@@ -2,7 +2,7 @@
 :root{--ink:#2b2140;--mut:#6b5f82;--pap:#f6f1fa;--pap2:#fbf8fd;--lin:#ddd3ea;--lin2:#ebe4f3;--red:#e8485c;--grn:#3fa66b;--grd:#1f7d55;--yel:#f4b73f;--blu:#4c7be0;--pix:'Florin Pixel',ui-monospace,monospace;--txt:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#3a7fa8;color:var(--ink);font:500 14px/1.42 var(--txt);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
-#vue{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;outline:none}
+#vue{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;outline:none}
 #vue.pose{cursor:crosshair}#vue.tire{cursor:grabbing}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -47,14 +47,18 @@ small{font-size:12px;color:var(--mut)}
 .st .up{color:#1b7a50}.st .dn{color:#c02f49}
 .st.al{background:#ffe1e4}
 #vit{display:flex;gap:2px;padding:4px;margin-left:auto}
-#vit button{width:36px;height:36px;display:grid;place-items:center}
+#vit button{position:relative;width:36px;height:36px;padding:0}
+#vit button .ic{position:absolute;left:calc(50% - 12px);top:calc(50% - 12px)}
 #vit button:hover{background:#fff}
 #vit button.on{background:var(--yel)}
 
 /* Rail */
-#nav{position:fixed;left:14px;top:76px;display:flex;flex-direction:column;padding:4px;gap:1px;z-index:22;max-height:calc(100vh - 92px)}
-#nav button{position:relative;width:46px;flex:0 1 46px;min-height:0;display:grid;place-items:center}
-#nav button.neuf{animation:neuf 1s 3}
+/* Hauteurs explicites, sans grille ni étirement : certains Safari centraient l'icône dans la hauteur maximale du rail. --n est le nombre de boutons (ui.js). */
+#nav{position:fixed;left:14px;top:76px;width:54px;padding:4px 4px 3px;z-index:22}
+#nav button{position:relative;display:block;width:46px;height:46px;height:min(46px,calc((100vh - 100px)/var(--n,8) - 1px));margin:0 0 1px;padding:0;overflow:visible}
+#nav button .ic{position:absolute;left:5px;top:calc(50% - 18px)}
+#nav button.neuf,.st.neuf,#cats button.neuf,#dem div.neuf{animation:neuf 1s 3}
+#vues[hidden],.st[hidden],#jour[hidden],#jour .jh[hidden],#jour .jw[hidden],#marche[hidden]{display:none}
 @keyframes neuf{50%{background:var(--yel)}}
 #nav button:hover{background:#fff}
 #nav button.on{background:var(--yel)}
@@ -241,7 +245,7 @@ body.pan #cats button{min-width:42px;font-size:0;gap:0;padding:8px 9px}
 #fiche .x{position:absolute;right:8px;top:8px}
 
 /* Boîtes de dialogue */
-#voile{position:fixed;inset:0;background:rgba(43,33,64,.42);z-index:60;display:grid;place-items:center;padding:20px}
+#voile{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(43,33,64,.42);z-index:60;display:grid;place-items:center;padding:20px}
 #voile[hidden]{display:none}
 #dial{width:min(620px,100%);max-height:calc(100vh - 60px);overflow-y:auto;padding:20px 22px;animation:pop .22s cubic-bezier(.2,1.4,.4,1)}
 #dial.lg{width:min(780px,100%)}
@@ -262,14 +266,14 @@ body.pan #cats button{min-width:42px;font-size:0;gap:0;padding:8px 9px}
 .gros{font:700 38px/1 var(--pix)}
 
 /* Accueil */
-#titre{position:fixed;inset:0;z-index:70;display:grid;align-content:center;justify-items:center;gap:26px;background:linear-gradient(rgba(43,33,64,.10),rgba(43,33,64,.34));text-align:center;padding:20px;overflow-y:auto}
+#titre{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:grid;align-content:center;justify-items:center;gap:26px;background:linear-gradient(rgba(43,33,64,.10),rgba(43,33,64,.34));text-align:center;padding:20px;overflow-y:auto}
 #titre[hidden]{display:none}
 #titre h1{margin:0;font-size:clamp(84px,15vw,176px);line-height:.8;color:#fff8ec;text-shadow:0 .035em 0 #f4b73f,0 .07em 0 #e8485c,0 .105em 0 var(--ink),.02em .15em 0 rgba(43,33,64,.35)}
 #titre .sub{font:700 clamp(18px,2.4vw,26px)/1.2 var(--pix);color:#fff;text-shadow:0 2px 0 var(--ink),0 -1px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink);margin:0}
 #debut{padding:18px 20px;width:min(440px,100%);text-align:left}
 #debut label{display:block;font-weight:650;margin-bottom:10px}
 #debut input{width:calc(100% - 4px);display:block}
-#pasgl{position:fixed;inset:0;display:grid;place-items:center;background:var(--pap);z-index:99;padding:30px;text-align:center}
+#pasgl{position:fixed;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;background:var(--pap);z-index:99;padding:30px;text-align:center}
 #pasgl[hidden]{display:none}
 
 /* Journée, dossiers */
@@ -282,7 +286,7 @@ body.pan #cats button{min-width:42px;font-size:0;gap:0;padding:8px 9px}
 #jour .jh:hover,#jour .jw:hover{background:#fff7e2}
 #jour b{font:700 15px/1.15 var(--pix);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #jour small{display:block;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#jour .jw{width:62px;border-left:2px solid var(--lin);display:grid;place-items:center;align-content:center;gap:2px;font-size:12px;font-weight:650}
+#jour .jw{width:62px;border-left:2px solid var(--lin);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:650}
 #jour.al .jen .jau{animation:neuf 1s infinite}
 .jb{position:relative;height:14px;margin:6px 0 5px;display:flex;gap:2px}
 .jd{position:relative;flex:1;height:14px;background:var(--lin2)}
@@ -355,14 +359,30 @@ body.pan #cats button{min-width:42px;font-size:0;gap:0;padding:8px 9px}
 #tuto .ttf{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}#tuto.ok{background:#e9f8ef}
 #debut .cop{margin-top:4px}
 @media (max-width:1400px){body.pan:has(#items:not([hidden])) #vues{display:none}body.pan #dem{display:none}#vues{bottom:96px}#dr{bottom:184px}#fiche{bottom:176px}}
-@media (max-height:760px){#nav button .ic{width:28px;height:28px}#quete small{display:none}}
+@media (max-height:760px){#nav button .ic{width:28px;height:28px;left:9px;top:calc(50% - 14px)}#quete small{display:none}}
 @media (max-width:1180px){#hud .opt{display:none}#panel{width:440px}body.pan #bas{left:536px;max-width:calc(100vw - 552px)}body.pan #vues,body.pan #dem{display:none}}
 @media (min-width:821px) and (max-width:1180px){#bas{left:calc(50% + 34px);max-width:calc(100vw - 100px)}#cats button{min-width:44px;font-size:0;gap:0;padding:8px 9px}}
 @media (max-width:820px){#cats button{flex:none}#toasts .toast:nth-last-child(n+3){display:none}
-  #top{left:8px;right:8px;top:8px;gap:8px;flex-wrap:wrap}#hud{order:3;width:100%;overflow-x:auto}#hud .st{padding:5px 9px}
-  #nav{left:0;right:0;bottom:0;top:auto;flex-direction:row;overflow-x:auto;justify-content:flex-start}#nav{max-height:none}#nav button{flex:none;width:44px;height:44px}#nav .lb{display:none}
+  #top{left:8px;right:8px;top:8px;gap:8px;flex-wrap:wrap}#hud{order:3;width:100%;overflow-x:auto}#hud .opt{display:flex}#hud .st{padding:5px 9px}
+  #nav{left:0;right:0;bottom:0;top:auto;width:auto;display:flex;gap:1px;padding:4px;overflow-x:auto}#nav button{flex:none;width:44px;height:44px;margin:0}#nav button .ic{left:50%;top:50%;transform:translate(-50%,-50%)}#nav .lb{display:none}
   #panel{left:6px;right:6px;width:auto;top:120px;bottom:64px}#bas,body.pan #bas{left:50%;transform:translateX(-50%);bottom:66px;max-width:calc(100vw - 16px)}body.pan #bas{display:none}
   #dr{width:220px;top:122px;right:8px}#vues{bottom:172px;right:8px}#fiche{right:8px;left:8px;width:auto;bottom:66px}#cite b{font-size:17px}.voc{grid-template-columns:1fr}.herb{grid-template-columns:repeat(3,1fr)}#jour .jw{width:50px}#jour .jw span{display:none}.duo{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}
 }
 @media (max-width:480px){#cite{flex:1;gap:7px;padding:5px 8px 5px 6px}#cite .ic{width:28px;height:28px}#cite b{overflow:hidden;text-overflow:ellipsis}#cite>div{min-width:0}#cite span{font-size:12px}#vit button{width:33px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Paliers : ce qui vient de s'ouvrir, ce qui vient ensuite */
+.ouv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.card.pal .hd b:last-child{font:700 17px/1 var(--pix);white-space:nowrap}
+.card.pal .jau{margin:0}
+details.lex .but{align-items:center}
+details.lex .but .row{flex-wrap:nowrap}
+/* Organiser la rencontre avec les voisins */
+button.inv{display:block;width:calc(100% - 4px);text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}
+button.inv p{color:var(--ink2,inherit)}
+button.inv:hover{background:#fff7e2}
+button.inv.on{box-shadow:0 0 0 3px #3fa66b}
+.cho .btn.sel{background:#e3f4e8;box-shadow:0 0 0 3px #3fa66b}
+#pb .cho{margin-top:4px;gap:9px}
+#jour.seul{width:auto;align-self:flex-end}
+#jour.seul .jw{width:auto;border:0;flex-direction:row;gap:8px;padding:4px 14px 4px 8px;font-size:13px}
