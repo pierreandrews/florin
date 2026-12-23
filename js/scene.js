@@ -26,13 +26,21 @@ function terrain() {
 }
 
 /* ---------- Rues ----------------------------------------------------------------- */
-const ASPH = [0, 0x918ca2, 0x9b95aa, 0], WALK = 0xeaddcb, PAVED = 0xeccfb4, PAVED2 = 0xdfb99c, LINE = 0xfdf6ea;
+const ASPH = [0, 0x918ca2, 0x9b95aa, 0], WALK = 0xeaddcb, PAVED = 0xeccfb4, PAVED2 = 0xdfb99c, LINE = 0xfdf6ea, TERRE = 0xd8b184, ORN = 0xb48a5e;
+/* Un chemin de terre : bords irréguliers, deux ornières, quelques cailloux et des touffes */
+function sente(m, x, z, con) {
+  const cx = x + .5, cz = z + .5, q = (x0, z0, x1, z1, y, c, t) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c, t || 0), h = k => hash(x * 7 + k, z * 5 + 3, 29), w = .20; q(cx - w, cz - w, cx + w, cz + w, .0132, TERRE, M.SAND);
+  DIR.forEach(([a, b], k) => { if (!con[k]) return; for (let s = 0; s < 3; s++) { const d0 = .2 + s * .1, d1 = d0 + .1, g = w + h(k * 6 + s) * .07 - .02, e = w + h(k * 6 + s + 3) * .07 - .02; if (a) q(cx + (a > 0 ? d0 : -d1), cz - g, cx + (a > 0 ? d1 : -d0), cz + e, .0132, TERRE, M.SAND); else q(cx - g, cz + (b > 0 ? d0 : -d1), cx + e, cz + (b > 0 ? d1 : -d0), .0132, TERRE, M.SAND); }
+    for (const o of [-.095, .075]) if (a) q(a > 0 ? cx : x, cz + o, a > 0 ? x + 1 : cx, cz + o + .03, .0142, ORN); else q(cx + o, b > 0 ? cz : z, cx + o + .03, b > 0 ? z + 1 : cz, .0142, ORN); });
+  for (let k = 0; k < 3; k++) { const X = cx + (h(40 + k) - .5) * .8, Z = cz + (h(50 + k) - .5) * .8, s = .012 + h(60 + k) * .014; if (h(70 + k) < .5) m.box(X - s, .01, Z - s, X + s, .02 + s, Z + s, 0xb9aa9a); else m.box(X - s, .01, Z - s, X + s, .05, Z + s, 0x6fb552, M.TUFT, 0, 80); }
+}
 function roads() {
-  const m = new Mesh(), R = S.road, r = (x, z) => IN(x, z) ? R[I(x, z)] : 0; m.r = 777; m.rnd(); const lamps = [], strees = []; const K = Md.kit;
+  const m = new Mesh(), R = S.road, r = (x, z) => IN(x, z) ? R[I(x, z)] : 0; m.r = 777; m.rnd(); const lamps = [], strees = []; const K = Md.kit, ch = st.ch = !S.count('mairie'); // avant la mairie, les rues ne sont que des chemins de terre
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
     const t = r(x, z); if (!t) continue; const cx = x + .5, cz = z + .5, land = S.T.tile[I(x, z)] === 1, con = DIR.map(([a, b]) => r(x + a, z + b)), nc = con.filter(Boolean).length;
     if (!land) { m.box(x - .001, -.10, z - .001, x + 1.001, .012, z + 1.001, 0xc9b6a6); for (const [a, b] of [[.12, .12], [.88, .88], [.12, .88], [.88, .12]]) m.box(x + a - .05, -.6, z + b - .05, x + a + .05, -.1, z + b + .05, 0xa99a94); DIR.forEach(([a, b], k) => { if (con[k]) return; const s = .47; if (a) { m.box(cx + a * s - .02, .012, z, cx + a * s + .02, .13, z + 1, 0xf6ead6); } else m.box(x, .012, cz + b * s - .02, x + 1, .13, cz + b * s + .02, 0xf6ead6); }); }
     if (t === 3) { m.quad([x, .016, z + 1], [x + 1, .016, z + 1], [x + 1, .016, z], [x, .016, z], PAVED, M.PAVE); for (let k = 0; k < 4; k++) m.quad([x + .04 + k * .25, .0175, z + .98], [x + .16 + k * .25, .0175, z + .98], [x + .16 + k * .25, .0175, z + .02], [x + .04 + k * .25, .0175, z + .02], PAVED2, M.PAVE); const h = hash(x, z, 5); if (h < .45 && land) { const q = h < .22 ? [-.34, -.34] : [.34, -.34]; K.planter(m, cx + q[0], .016, cz + q[1], .2, .12, 5, Math.floor(h * 90) % 8); } else if (h < .7 && land) K.bench(m, cx + .36, cz, 1); if ((x + z) % 3 === 0) lamps.push([cx - .4, .016, cz + .4]); continue; }
+    if (ch && t === 1 && land) { sente(m, x, z, con); continue; }
     m.quad([x, .014, z + 1], [x + 1, .014, z + 1], [x + 1, .014, z], [x, .014, z], ASPH[t], M.ROAD);
     const sw = t === 2 ? .13 : .17, hs = .042; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x0 = a ? x + 1 - sw : x, z0 = b ? z + 1 - sw : z; m.box(x0, .01, z0, x0 + sw, hs, z0 + sw, WALK, M.PAVE); }
     DIR.forEach(([a, b], k) => { if (con[k]) return; const x0 = a > 0 ? x + 1 - sw : a < 0 ? x : x + sw, x1 = a > 0 ? x + 1 : a < 0 ? x + sw : x + 1 - sw, z0 = b > 0 ? z + 1 - sw : b < 0 ? z : z + sw, z1 = b > 0 ? z + 1 : b < 0 ? z + sw : z + 1 - sw; m.box(x0, .01, z0, x1, hs, z1, WALK, M.PAVE); });
@@ -52,8 +60,14 @@ const lists = Sc.lists = {};
 const put = (n, x, y, z, r, seed, t, s, f) => { (lists[n] || (lists[n] = [])).push(x, y, z, r, seed, t, s, f || 0); };
 Sc.model = o => o.zt ? o.zt + '_' + o.l + '_' + (o.v % Md.VAR[o.zt]) : o.t;
 const TREES = [null, 'arbre0', 'arbre1', 'cerisier', 'jacaranda', 'mimosa', 'sapin', 'sapin2', 'palmier', 'buisson'];
+/* Un panneau par groupe de terrains voisins de même usage (au plus six cases par panneau), un pictogramme par case */
+function terrains(l) {
+  st.lots = l.map(i => [i % W + .5, (i / W | 0) + .5, D.ZONES[S.zone[i]].id]); st.pans = []; const rest = new Set(l);
+  for (const i of l) { if (!rest.has(i)) continue; const g = [], q = [i]; rest.delete(i); while (q.length && g.length < 6) { const j = q.shift(), x = j % W, z = j / W | 0; g.push(j); for (const [a, b] of DIR) { const n = IN(x + a, z + b) ? I(x + a, z + b) : -1; if (rest.has(n) && S.zone[n] === S.zone[i] && g.length + q.length < 6) { rest.delete(n); q.push(n); } } } for (const j of q) rest.add(j);
+    const cx = g.reduce((s, j) => s + j % W, 0) / g.length, cz = g.reduce((s, j) => s + (j / W | 0), 0) / g.length, j = g.reduce((a, j) => Math.hypot(j % W - cx, (j / W | 0) - cz) < Math.hypot(a % W - cx, (a / W | 0) - cz) - 1e-6 ? j : a, g[0]); st.pans.push([j % W + .5, (j / W | 0) + .5, D.ZONES[S.zone[j]].id]); }
+}
 function statics() {
-  for (const k in lists) lists[k].length = 0; smokes.length = 0; const T = S.T, short = S.G ? clamp(1 - S.G.energy, 0, .8) : 0, lack = short > 0 ? short + .1 : 0;
+  for (const k in lists) lists[k].length = 0; smokes.length = 0; const lots = [], T = S.T, short = S.G ? clamp(1 - S.G.energy, 0, .8) : 0, lack = short > 0 ? short + .1 : 0;
   for (const k in S.blds) { const o = S.blds[k], cx = o.x + o.w / 2, cz = o.z + o.d / 2, n = Sc.model(o), f = o.id === Sc.sel ? 5 : o.ab ? 2 : o.s < lack ? 1 : 0; put(n, cx, 0, cz, o.r * Math.PI / 2, o.s, o.b, 1, f);
     const at = (px, py, pz, s) => { const a = o.r * Math.PI / 2, c = Math.cos(a), q = Math.sin(a); smokes.push(cx + c * px + q * pz, py, cz - q * px + c * pz, s); };
     if (!o.ab && f !== 1) { if (o.zt === 'I') { if (o.l < 3) at(.38, o.l === 1 ? .85 : 1.15, -.28, 1.2); else at(.42, .8, -.3, .7); } if (o.t === 'charbon') { at(.65, 1.6, -.6, 2.2); at(-.5, .95, -.62, 2.6); } if (o.zt === 'R1' && o.l < 3 && o.s < .4) st.chim = 1, (o.l === 1 ? at(.14, .6, -.19, .45) : at(-.26, .88, -.26, .45)), smokes[smokes.length - 1] = -smokes[smokes.length - 1]; } }
@@ -62,6 +76,7 @@ function statics() {
     if (tl === 2) { if (h < .22 && T.dist[(z * SUB + 2) * HW + x * SUB + 2] < 30) { const rv = Math.abs(x + .5 - C.river(S.seed, z + .5)) < 3 && z > 14; if (rv) put(h < .1 ? 'nenuphar' : 'roseau', x + .5, h < .1 ? -.15 : -.2, z + .5, h2 * 6, h3, -99, 1.2, 0); } continue; }
     if (tl === 3) { const y = T.h[(z * SUB + 2) * HW + x * SUB + 2]; if (h < .5 && y < 2.2) put(h2 < .5 ? 'sapin' : 'sapin2', x + .5 + (h2 - .5) * .4, y, z + .5, h3 * 6, h, -99, .8 + h3 * .4, 0); else if (h > .9 && y < 2.6) put('rocher', x + .5, y, z + .5, h2 * 6, h3, -99, 1.5, 0); continue; }
     if (tl !== 1) continue; const y = T.h[(z * SUB + 2) * HW + x * SUB + 2], sand = T.mat[(z * SUB + 2) * HW + x * SUB + 2] === 2, zoned = S.zone[i];
+    if (zoned) { put('lot_' + D.ZONES[zoned].id, x + .5, 0, z + .5, 0, h, -99, 1, 0); lots.push(i); continue; } // terrain réservé : on le dégage et on le balise
     if (t && t < 20) { const jx = (h2 - .5) * .34, jz = (h3 - .5) * .34; put(TREES[t], x + .5 + jx, y, z + .5 + jz, h * 6.28, h2, -99, .92 + h3 * .42, 0); if (h < .5 && t !== 8) put('fleur' + (h * 6 | 0) % 3, x + .3 + h2 * .4, y, z + .8, h3 * 6, h, -99, 1, 0); if (t < 6 && h > .55) put(TREES[t], x + .5 - jx * 1.6, y, z + .5 - jz * 1.6 + .2, h3 * 6.28, h3, -99, .7, 0); }
     else if (t === 20) { const c = Math.floor(h * 8); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) put('fleur1', x + .18 + a * .32, y, z + .18 + b * .32, (a + b) * 1.57, ((c + a) % 8) / 53 + .002, -99, 1.15, 0); put('buisson2', x + .5, y, z + .5, 0, h, -99, .8, 0); }
     else if (t === 21) { for (let k = 0; k < 6; k++) put(k % 3 ? 'fleur' + (k % 3) : 'touffe', x + hash(x, z, 30 + k), y, z + hash(x, z, 40 + k), k, hash(x, z, 50 + k), -99, 1.2, 0); }
@@ -70,6 +85,7 @@ function statics() {
     else if (!zoned) { if (h < .42) put('touffe', x + h2, y, z + h3, h * 9, h, -99, 1.1, 0); if (h > .30 && h < .58) put('touffe', x + h3, y, z + h, h * 5, h2, -99, .9, 0); if (h > .66 && h < .86) put('fleur' + Math.floor(h2 * 3), x + h3, y, z + h2, h * 9, h3, -99, 1.1, 0); if (h > .955) put('buisson', x + .5, y, z + .5, h2 * 6, h2, -99, .9, 0); if (h < .012) put('rocher', x + .5, y, z + .3, h2 * 6, h3, -99, 1.2, 0); }
   }
   for (const l of st.lamps || []) put('lampadaire', l[0], l[1], l[2], 0, hash(l[0] * 8 | 0, l[2] * 8 | 0), -99, 1, lack > .3 ? 1 : 0); for (const l of st.strees || []) put(hash(l[0] | 0, l[2] | 0) < .55 ? 'cerisier' : 'jacaranda', l[0], l[1], l[2], l[0], hash(l[0] | 0, l[2] | 0), -99, .55, 0);
+  terrains(lots);
   for (const n in lists) G.instances(n, lists[n], lists[n].length / 8); Vie.refresh();
 }
 
@@ -84,7 +100,7 @@ function step(a, dt, foot) {
 const buf = {}; const push = Sc.push = (n, x, y, z, r, s, sc, f) => { const b = buf[n] || (buf[n] = { a: new Float32Array(8 * 1024), n: 0 }); if (b.n >= 1024) return; b.a.set([x, y, z, r, s, -99, sc, f || 0], b.n * 8); b.n++; };
 function life(dt) {
   for (const k in buf) buf[k].n = 0; const night = G.amb ? G.amb.night : 0, cg = S.cong || 0, rl = st.rl ? st.rl.length : 0;
-  const nc = Math.min(110, Math.round(Math.min(S.pop / 13, rl * .34) * (1 - .55 * night) * (S.laws.includes('velo') ? .7 : 1) * (1 - .3 * ((S.G && S.G.cov.transport) || 0)))), np = Math.min(G.fp.on ? 130 : 210, Math.round(Math.min(Math.max(60, S.pop / 5), rl * .9) * (1 - .72 * night) * (G.env.weather > .5 ? .6 : 1))), fp = G.fp.on ? G.fp : null, pl = fp && Sc.joueur ? fp : null;
+  const nc = st.ch ? 0 : Math.min(110, Math.round(Math.min(S.pop / 13, rl * .34) * (1 - .55 * night) * (S.laws.includes('velo') ? .7 : 1) * (1 - .3 * ((S.G && S.G.cov.transport) || 0)))), np = Math.min(G.fp.on ? 130 : 210, Math.round(Math.min(Math.max(60, S.pop / 5), rl * .9, S.pop * .7) * (1 - .72 * night) * (G.env.weather > .5 ? .6 : 1))), fp = G.fp.on ? G.fp : null, pl = fp && Sc.joueur ? fp : null;
   while (cars.length < nc) { const a = spawnAgent(false); if (!a) break; cars.push(a); } if (cars.length > nc) cars.length = nc; while (walkers.length < np) { const a = spawnAgent(true); if (!a) break; walkers.push(a); } if (walkers.length > np) walkers.length = np;
   const key = {}; for (const c of cars) { const k = I(c.x, c.z) * 4 + c.d; (key[k] || (key[k] = [])).push(c); } for (const k in key) { const l = key[k]; for (const c of l) { let s = 1 - .5 * cg; for (const e of l) if (e !== c && e.p > c.p && e.p - c.p < .32) s = Math.min(s, .25); if (block && (block.has(I(c.x, c.z)) || block.has(I(c.x + DIR[c.nd][0], c.z + DIR[c.nd][1])))) s = 0; if (pl && c.X != null) { const dx = pl.x - c.X, dz = pl.z - c.Z, f = dx * Math.sin(c.a || 0) + dz * Math.cos(c.a || 0), q = Math.abs(dx * Math.cos(c.a || 0) - dz * Math.sin(c.a || 0)); if (f > 0 && f < .42 && q < .12) s = 0; } c.slow = s; } }
   for (let i = cars.length; i--;) { const c = cars[i]; if (!step(c, dt, false) || block && crowd && crowd.t > .4 && block.has(I(c.x, c.z))) { cars.splice(i, 1); continue; } if (fp && Math.hypot(c.X - fp.x, c.Z - fp.z) > 15) { cars.splice(i, 1); continue; } if (c.k === 'velo') { push('velo', c.X, .015, c.Z, c.a || 0, c.s, 1.25); Vie.pnj(Md.look(c.s), c.X - Math.sin(c.a || 0) * .008, .036, c.Z - Math.cos(c.a || 0) * .008, c.a || 0, c.s, 1); } else push(c.k, c.X, .014, c.Z, c.a || 0, c.s, 1.5); }
@@ -98,9 +114,12 @@ function life(dt) {
   if (S.count && st.aero) { const t = Sc.time * .035 % 1; if (t < .5) push('avion', lerp(-14, 78, t * 2), 6.5, 26 + 8 * t, Math.PI / 2 - .1, 0, 1.6); }
   const cold = G.env.season > 2.6 || G.env.season < .15; for (let i = 0; i < smokes.length; i += 4) { let s = smokes[i + 3]; if (s < 0) { if (!cold) continue; s = -s; } for (let k = 0; k < 3; k++) push('fumee', smokes[i], smokes[i + 1], smokes[i + 2], 0, (i * .37 + k / 3) % 1, s); }
   const se = G.env.season, w = G.env.weather, snow = se > 2.72 && se < 3.86; let kind = w > .4 ? (snow ? 2 : 3) : se > 3.8 || se < 1 ? 0 : se > 1.9 && se < 2.9 ? 1 : snow ? 2 : -1, nm = w > .4 ? Math.round(380 * w) : kind === 0 ? 90 : kind === 1 ? 80 : 60; if (kind >= 0) for (let i = 0; i < nm; i++) push('mote', 0, 0, 0, 0, i / nm + .001, kind === 3 ? 1.1 : 1.2, kind);
+  // Pictogrammes et panneaux restent lisibles quel que soit l'angle : ils tournent avec la vue, sauf à pied
+  if (st.lots) { const r = G.fp.on ? Math.PI / 4 : G.cam.yaw, sx = Math.sin(r) * .30, sz = Math.cos(r) * .30; for (const p of st.lots) push('marque_' + p[2], p[0], 0, p[1], r, 0, 1, 0); for (const p of st.pans) push('panneau_' + p[2], p[0] - sx, 0, p[1] - sz, r, 0, 1, 0); }
   rue(dt); if (root.Pov && root.Pov.draw) root.Pov.draw(push);
   for (const g of Sc.ghost) push(g.n, g.x, g.y || 0, g.z, g.r || 0, g.s == null ? .31 : g.s, 1, g.ok ? 3 : 4); for (const c of Sc.cells) push('curseur', c[0] + .5, 0, c[1] + .5, 0, 0, 1, c[2] ? 3 : 4);
-  for (const k in buf) G.instances(k, buf[k].a, buf[k].n);
+  // Un même modèle peut être à la fois posé sur la carte et animé (aperçu avant de construire, décor de cérémonie) : les deux s'ajoutent
+  for (const k in buf) { const b = buf[k], l = lists[k]; if (!l || !l.length) { G.instances(k, b.a, b.n); continue; } if (b.n) { const a = new Float32Array(l.length + b.n * 8); a.set(l); a.set(b.a.subarray(0, b.n * 8), l.length); G.instances(k, a, a.length / 8); b.m = 1; } else if (b.m) { b.m = 0; G.instances(k, l, l.length / 8); } }
 }
 
 /* ---------- La rue : cortèges, fêtes, feux d'artifice ---------------------------------------- */

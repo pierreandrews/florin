@@ -54,7 +54,7 @@ const look = (r, s) => r === 'g' ? Md.look(s) : r === 'kid' ? Md.KID[Math.floor(
 const BET = { chien: 1, chat: 1, pigeon: 1, canard: 1 };
 function mk(r, m, x, z, a, s, o) { const k = BET[r] ? r : look(r, s); return Object.assign({ r, m, k, x, z, a, s, hx: x, hz: z, rad: m === 'joue' || m === 'court' ? .42 : m === 'flane' ? .55 : .15, w: s * 5, u: hash(Math.floor(s * 1e5), 3), y: null, on: 1 }, o); }
 function local(o, lx, lz) { const a = o.r * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [o.x + o.w / 2 + c * lx + s * lz, o.z + o.d / 2 - s * lx + c * lz]; }
-const dens = () => clamp(.78 + S.pop / 14000, .78, 1.15);
+const dens = () => clamp(.78 + S.pop / 14000, .78, 1.15) * Math.min(1, S.pop / 60); // une terre vide est vraiment vide
 
 function fillBld(o, l) {
   const t = o.zt || o.t, sp = SP[t]; if (!sp || o.ab) return; const lw = o.r % 2 ? o.d : o.w, ld = o.r % 2 ? o.w : o.d, ang = o.r * Math.PI / 2; let q = 0; const h = k => hash(o.id * 13 + q * 7, k, S.seed + 5), f = o.zt ? .7 + .3 * o.l : 1;

@@ -26,7 +26,7 @@ D.ROADS = [null,
 /* ---------- Équipements -------------------------------------------------------- */
 // jobs : emplois publics par qualification ; op : fonctionnement mensuel ; cap : habitants desservis ; r : rayon
 D.B = {
-  mairie:     { n: 'Hôtel de ville', cat: 'x', w: 2, d: 2, cost: 0, jobs: [2, 3, 2], op: 5, uniq: 1, am: .2, tip: "Le cœur de votre administration." },
+  mairie:     { n: 'Hôtel de ville', cat: 'x', w: 2, d: 2, cost: 300, jobs: [2, 3, 2], op: 5, uniq: 1, am: .2, tip: "Le cœur de votre administration." },
   creche:     { n: 'Crèche', cat: 'edu', w: 1, d: 1, cost: 420, jobs: [2, 2, 0], op: 5, svc: 'edu', cap: 500, r: 6, k: .5, creche: 1, tip: "Aide les parents à travailler : augmente la participation au marché du travail." },
   ecole:      { n: 'École', cat: 'edu', w: 2, d: 1, cost: 1200, jobs: [1, 5, 1], op: 8, svc: 'edu', cap: 1100, r: 10, k: .9, tip: "Forme les actifs de demain. L'effet sur la productivité est lent mais durable." },
   biblio:     { n: 'Bibliothèque', cat: 'edu', w: 1, d: 1, cost: 900, jobs: [1, 2, 0], op: 4, svc: 'culture', cap: 3000, r: 9, k: .5, att: 3, tip: "Culture de proximité." },
@@ -65,7 +65,7 @@ D.B = {
   aeroport:   { n: 'Aéroport', cat: 'trans', w: 5, d: 3, cost: 28000, jobs: [40, 35, 15], op: 140, acc: .70, att: 30, am: -.4, pol: .3, dirty: 18, pop: 7000, uniq: 1, tip: "Ouvre la cité au monde. Bruyant et émetteur." },
   bourse:     { n: 'Bourse du commerce', cat: 'trans', w: 2, d: 2, cost: 8000, jobs: [5, 15, 25], op: 45, att: 8, mods: { tfp_bureaux: .03, tfp_commerce: .015 }, pop: 5000, uniq: 1, tip: "Concentre finance et négoce. +3 % de productivité dans les bureaux." }
 };
-D.CATS = [['route', 'Voirie'], ['zone', 'Zones'], ['edu', 'Savoir'], ['sante', 'Santé & sécurité'], ['vert', 'Jardins'], ['cult', 'Culture & loisirs'], ['trans', 'Transports'], ['res', 'Énergie & eau']];
+D.CATS = [['route', 'Voirie'], ['zone', 'Zones'], ['x', 'Mairie'], ['edu', 'Savoir'], ['sante', 'Santé & sécurité'], ['vert', 'Jardins'], ['cult', 'Culture & loisirs'], ['trans', 'Transports'], ['res', 'Énergie & eau']];
 
 /* ---------- Cantons ---------------------------------------------------------------- */
 D.CANTONS = [
@@ -161,8 +161,8 @@ D.CITIES = {
 D.DIFF = {
   promenade:   { n: 'Promenade', d: 'Caisse pleine, conjoncture calme, rivales peu entreprenantes. Pour découvrir.', cash: 4200, debt: 0, vol: .6, agr: .5, dot: 1.6, cred: 0 },
   equilibre:   { n: 'Équilibre', d: 'Une gestion attentive suffit à prospérer.', cash: 3200, debt: 0, vol: .85, agr: .8, dot: 1.2, cred: 0 },
-  exigeant:    { n: 'Exigeant', d: 'Une dette héritée, des rivales actives, de vraies récessions. Chaque choix coûte.', cash: 2400, debt: .15, vol: 1.15, agr: 1.1, dot: 1, cred: .002 },
-  impitoyable: { n: 'Impitoyable', d: 'Caisses presque vides, dette lourde, prêteurs méfiants, rivales offensives.', cash: 1700, debt: .40, vol: 1.6, agr: 1.6, dot: .6, cred: .008 }
+  exigeant:    { n: 'Exigeant', d: 'Un emprunt de départ à rembourser, des rivales actives, de vraies récessions. Chaque choix coûte.', cash: 2400, debt: .15, vol: 1.15, agr: 1.1, dot: 1, cred: .002 },
+  impitoyable: { n: 'Impitoyable', d: 'Caisses presque vides, lourd emprunt de départ, prêteurs méfiants, rivales offensives.', cash: 1700, debt: .40, vol: 1.6, agr: 1.6, dot: .6, cred: .008 }
 };
 
 /* ---------- Événements ---------------------------------------------------------------------------
@@ -201,9 +201,12 @@ D.EVENTS = [
 
 /* ---------- Objectifs --------------------------------------------------------------------------- */
 D.QUESTS = [
-  { n: 'Premiers pas', d: "Tracez des zones de maisons le long d'une rue.", g: S => S.stats.zoned, t: 6, r: 200 },
+  { n: 'Le premier toit', d: 'Choisissez un endroit et dessinez-y une case de maisons.', g: S => S.pop >= 1 ? 1 : 0, t: 1, r: 100 },
+  { n: 'Des voisins de palier', d: 'Prolongez le chemin, ajoutez des maisons et logez 25 habitants.', g: S => S.pop, t: 25, r: 150 },
+  { n: 'De quoi manger', d: 'Dessinez quatre cases de champs.', g: S => S.zone.reduce((a, z) => a + (z === 7 ? 1 : 0), 0), t: 4, r: 150 },
+  { n: 'Un toit pour décider', d: 'Construisez la mairie.', g: S => S.count('mairie'), t: 1, r: 200 },
   { n: 'On s\'installe', d: 'Atteignez 110 habitants : ouvrez des terrains à bâtir et des emplois.', g: S => S.pop, t: 110, r: 250 },
-  { n: 'La main verte', d: 'Plantez 15 arbres ou parterres de fleurs.', g: S => S.stats.planted, t: 15, r: 200 },
+  { n: 'La main verte', d: 'Plantez six arbres ou parterres de fleurs, là où rien n\'est prévu.', g: S => S.stats.planted, t: 6, r: 200 },
   { n: 'Se présenter', d: 'Organisez une rencontre avec les cités voisines.', g: S => S.riv && S.riv.ren && S.riv.ren.st === 2 ? 1 : 0, t: 1, r: 300 },
   { n: 'Tableau noir', d: 'Construisez une école.', g: S => S.count('ecole'), t: 1, r: 400 },
   { n: 'Eau et lumière', d: "Le puits et la vieille ligne ne suffiront plus : construisez un château d'eau et une source d'électricité.", g: S => Math.min(1, S.count('chateaudeau') + S.count('epuration')) + Math.min(1, S.count('eolienne') + S.count('solaire') + S.count('charbon')), t: 2, r: 400 },

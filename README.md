@@ -11,13 +11,21 @@ Vérifié dans Chrome, sur ordinateur et en taille téléphone, et avec le moteu
 
 ## Comment ça commence
 
-Un hameau : une mairie, quelques maisons, des champs, 84 habitants. Au début, on trace des rues, on bâtit, on cultive, et c'est tout.
+Une terre vide, zéro habitant. Vous choisissez où poser la première maison. Le temps vous attend jusque-là. Un chemin se trace alors devant la porte, et une première famille arrive dans la journée.
+
+D'autres suivent si elles trouvent un toit et de quoi vivre. En un mois environ, le campement a ses champs, ses ateliers et sa mairie. Les chemins de terre deviennent alors des rues.
+
+Un terrain réservé garde son usage. Tant que rien n'y est bâti, un dessin au sol et un panneau disent à quoi il servira : maisons, immeubles, commerces, usines, champs... On ne peut y mettre ni autre zone, ni rue, ni équipement, ni arbre. Pour en changer, libérez-le avec « Démolir ».
 
 Le reste arrive avec les habitants. Chaque palier ouvre une partie du jeu, avec une courte leçon que l'on peut passer et revoir dans « Aide ».
 
 | Habitants | Ce qui s'ouvre |
 |---|---|
-| 86 | Jardins, promenade à pied, moral |
+| 0 | Chemins, maisons |
+| 14 | Champs |
+| 32 | Ateliers |
+| 55 | Mairie |
+| 86, avec une mairie | Jardins, promenade à pied, moral |
 | 100 | Agenda, cités voisines, première rencontre à organiser |
 | 120 | École, inaugurations |
 | 140 | Courrier, journal |
@@ -73,6 +81,7 @@ Le jeu s'arrête quand l'onglet est caché.
 |---|---|
 | Se déplacer | glisser, ZQSD ou flèches |
 | Zoomer | molette ou pincement |
+| Au doigt, avec un outil en main | deux doigts pour déplacer, zoomer et tourner |
 | Tourner la vue | A et E |
 | Tourner un bâtiment | R |
 | Pause | espace |
@@ -121,7 +130,7 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `docs/MODELE.md` | Équations, calibration, sources, limites |
 | `tests/econ.test.js` | 33 vérifications : `node tests/econ.test.js` |
 | `tests/systemes.test.js` | 59 vérifications : `node tests/systemes.test.js` |
-| `tests/paliers.test.js` | 22 vérifications : `node tests/paliers.test.js` |
+| `tests/paliers.test.js` | 47 vérifications : `node tests/paliers.test.js` |
 | `tests/voisins.test.js` | 20 vérifications : `node tests/voisins.test.js` |
 
 Pour changer l'équilibre du jeu, commencez par `js/data.js` (niveaux `D.DIFF`, coûts, effets des lois) et le bloc `PRM` en tête de `js/econ.js`.

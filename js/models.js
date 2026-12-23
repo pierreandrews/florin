@@ -209,6 +209,36 @@ N.etincelle = () => { const m = mk(143); m.box(-.022, -.022, -.022, .022, .022, 
 N.lampadaire = () => { const m = mk(141); lampPost(m, 0, 0, .30); return m; };
 N.curseur = () => { const m = mk(142); const t = .035; for (const s of [-1, 1]) { m.box(-.5, .06, s * (.5 - t / 2) - t / 2, .5, .09, s * (.5 - t / 2) + t / 2, WHITE); m.box(s * (.5 - t / 2) - t / 2, .06, -.5, s * (.5 - t / 2) + t / 2, .09, .5, WHITE); } return m; };
 
+/* ---------- Terrains réservés ---------------------------------------------------------------------
+   Tant que rien n'est bâti, chaque terrain dit à quoi il servira : une parcelle balisée, un pictogramme au sol
+   et un panneau. Pictogrammes de 9 × 9 : '#' plein, 'o' et '.' vides. */
+const PICTO = {
+  R1: ['....#....', '...###...', '..#####..', '.#######.', '#########', '.##o#o##.', '.#######.', '.###o###.', '.###o###.'],
+  R2: ['.#######.', '.#o#o#o#.', '.#######.', '.#o#o#o#.', '.#######.', '.#o#o#o#.', '.#######.', '.###o###.', '.###o###.'],
+  R3: ['...###...', '..#o#o#..', '..#####..', '..#o#o#..', '..#####..', '..#o#o#..', '..#####..', '.###o###.', '####o####'],
+  C: ['...###...', '..#...#..', '..#...#..', '#########', '#########', '#########', '.#######.', '.#######.', '.#######.'],
+  B: ['...###...', '...#o#...', '#########', '#########', 'ooo###ooo', '###ooo###', '#########', '#########', '.........'],
+  I: ['......##.', '......##.', '#..#..##.', '##.##.##.', '#########', '#########', '#o#o#o#o#', '#########', '#########'],
+  A: ['....#....', '.#.###.#.', '.##.#.##.', '..#####..', '.#..#..#.', '.##.#.##.', '..#####..', '....#....', '....#....'],
+  T: ['.........', '#........', '#.##.....', '#.##.####', '#########', '#########', '#########', '#.......#', '#.......#']
+};
+/* sol, sillons ou dalles, couleur vive du balisage, encre du pictogramme */
+const LOTS = { R1: [0xecdcb8, 0, 0x3fa85a, 0x1f6b3c], R2: [0xe4dcc4, 0, 0x2b9160, 0x155a3c], R3: [0xdce0cc, 0, 0x1b7a56, 0x0f4a34], C: [0xe2e4f0, 0, 0x4a80e8, 0x24499c], B: [0xe4def0, 0, 0x8a62dc, 0x50339a], I: [0xcfc8c0, 0xbdb5ad, 0xf0a020, 0x5a4636], A: [0xa87850, 0x8d6040, 0xe8c83c, 0xfff0a8], T: [0xf4dcd6, 0, 0xee6a94, 0xa8325c] };
+const plat = (m, x0, z0, x1, z1, y, c) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c);
+function lot(id) {
+  const m = mk(501), [sol, sil, vif] = LOTS[id], b = .455; plat(m, -b, -b, b, b, .012, sol); if (sil) for (let k = 0; k < 6; k++) plat(m, -b, -b + .03 + k * .152, b, -b + .10 + k * .152, .0136, sil);
+  for (let k = 0; k < 5; k++) { const a = -b + .02 + k * .182, c = a + .112; for (const s of [-1, 1]) { const q = s * (b - .022); plat(m, a, q - .022, c, q + .022, .0152, vif); plat(m, q - .022, a, q + .022, c, .0152, vif); } }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { m.box(x * b - .014, 0, z * b - .014, x * b + .014, .13, z * b + .014, 0xf6ead6); m.box(x * b - .02, .13, z * b - .02, x * b + .02, .175, z * b + .02, vif); } return m;
+}
+/* Pictogramme au sol : étiré dans la profondeur, pour paraître droit vu de biais */
+function marque(id) { const m = mk(502), c = LOTS[id][3], w = .062, d = .080; PICTO[id].forEach((l, j) => { for (let i = 0; i < 9;) { if (l[i] !== '#') { i++; continue; } let k = i; while (k < 9 && l[k] === '#') k++; plat(m, (i - 4.5) * w, (j - 4.5) * d, (k - 4.5) * w, (j - 3.5) * d, .0172, c); i = k; } }); return m; }
+function panneau(id) {
+  const m = mk(503), [, , vif, enc] = LOTS[id], ink = id === 'A' ? 0x7a5a10 : enc, u = .037, r = u * 5.6, y = .24; for (const s of [-1, 1]) m.box(s * .11 - .014, 0, -.012, s * .11 + .014, y + .02, .012, WOOD2);
+  m.box(-r - .022, y - .022, -.014, r + .022, y + 2 * r + .022, .014, vif); for (const s of [-1, 1]) { const z = s * .0145, f = s * .021; m.box(-r, y, Math.min(z, z + s * .003), r, y + 2 * r, Math.max(z, z + s * .003), 0xfffaf0);
+    PICTO[id].forEach((l, j) => { for (let i = 0; i < 9;) { if (l[i] !== '#') { i++; continue; } let k = i; while (k < 9 && l[k] === '#') k++; const xa = (i - 4.5) * u * s, xb = (k - 4.5) * u * s, yt = y + r + (4.5 - j) * u; m.box(Math.min(xa, xb), yt - u, Math.min(z, f), Math.max(xa, xb), yt, Math.max(z, f), ink); i = k; } }); } return m;
+}
+Md.PICTO = PICTO; Md.LOTS = LOTS;
+
 /* ---------- Déclaration ------------------------------------------------------------------------- */
 /* Empreinte au sol d'un modèle entre le genou et l'épaule : ce que l'on ne traverse pas en marchant */
 const SOFT = new Set([M.TUFT, M.PETAL, M.FOUNTAIN, M.SMOKE, M.MOTE, M.FLAG, M.SPARK, M.WATER, M.ROTOR, M.WHEEL, M.CROP]);
@@ -226,6 +256,7 @@ Md.init = function () {
   Md.foot = {}; const def = (k, m, o) => { Md.foot[k] = foot(m); G.define(k, m, o); }; if (Md.more) Md.more(S, N);
   for (const k in F) for (let l = 1; l <= 3; l++) for (let v = 0; v < Md.VAR[k]; v++) def(k + '_' + l + '_' + v, F[k](v, l));
   for (const k in S) def(k, S[k]());
+  for (const k in LOTS) { G.define('lot_' + k, lot(k)); G.define('marque_' + k, marque(k), { noShadow: true }); G.define('panneau_' + k, panneau(k)); } // on marche dessus : pas d'empreinte
   for (const k in N) def(k, N[k](), k === 'mote' ? { noShadow: true, layer: 9 } : k === 'touffe' ? { noShadow: true } : k === 'fumee' ? { layer: 8, noShadow: true } : k === 'curseur' || k === 'etincelle' || k === 'repere' || k === 'graine' || k.startsWith('em_') || ['conf', 'goutte', 'flaque', 'etoile', 'poing'].includes(k) ? { noShadow: true } : null);
 };
 Md.kit = { flowers, bed, bush, bush2, tree, tree2, pine, palm, lampPost, planter, bench, awning, solar, plaza, flag, cols, fence, hedge, door, car, mk };

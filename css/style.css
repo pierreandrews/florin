@@ -363,10 +363,10 @@ body.pan #cats button{min-width:42px;font-size:0;gap:0;padding:8px 9px}
 @media (max-width:1180px){#hud .opt{display:none}#panel{width:440px}body.pan #bas{left:536px;max-width:calc(100vw - 552px)}body.pan #vues,body.pan #dem{display:none}}
 @media (min-width:821px) and (max-width:1180px){#bas{left:calc(50% + 34px);max-width:calc(100vw - 100px)}#cats button{min-width:44px;font-size:0;gap:0;padding:8px 9px}}
 @media (max-width:820px){#cats button{flex:none}#toasts .toast:nth-last-child(n+3){display:none}
-  #top{left:8px;right:8px;top:8px;gap:8px;flex-wrap:wrap}#hud{order:3;width:100%;overflow-x:auto}#hud .opt{display:flex}#hud .st{padding:5px 9px}
+  #top{left:8px;right:8px;top:8px;gap:8px;flex-wrap:wrap}#hud{order:3;width:100%;overflow-x:auto}#hud .opt:not([hidden]){display:flex}#hud .st{padding:5px 9px}
   #nav{left:0;right:0;bottom:0;top:auto;width:auto;display:flex;gap:1px;padding:4px;overflow-x:auto}#nav button{flex:none;width:44px;height:44px;margin:0}#nav button .ic{left:50%;top:50%;transform:translate(-50%,-50%)}#nav .lb{display:none}
   #panel{left:6px;right:6px;width:auto;top:120px;bottom:64px}#bas,body.pan #bas{left:50%;transform:translateX(-50%);bottom:66px;max-width:calc(100vw - 16px)}body.pan #bas{display:none}
-  #dr{width:220px;top:122px;right:8px}#vues{bottom:172px;right:8px}#fiche{right:8px;left:8px;width:auto;bottom:66px}#cite b{font-size:17px}.voc{grid-template-columns:1fr}.herb{grid-template-columns:repeat(3,1fr)}#jour .jw{width:50px}#jour .jw span{display:none}.duo{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}
+  #dr{width:220px;top:122px;right:8px}#vues{bottom:172px;right:8px}body:has(#aide:not(:empty)) #vues{display:none}#fiche{right:8px;left:8px;width:auto;bottom:66px}#cite b{font-size:17px}.voc{grid-template-columns:1fr}.herb{grid-template-columns:repeat(3,1fr)}#jour .jw{width:50px}#jour .jw span{display:none}.duo{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}
 }
 @media (max-width:480px){#cite{flex:1;gap:7px;padding:5px 8px 5px 6px}#cite .ic{width:28px;height:28px}#cite b{overflow:hidden;text-overflow:ellipsis}#cite>div{min-width:0}#cite span{font-size:12px}#vit button{width:33px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -386,3 +386,10 @@ button.inv.on{box-shadow:0 0 0 3px #3fa66b}
 #pb .cho{margin-top:4px;gap:9px}
 #jour.seul{width:auto;align-self:flex-end}
 #jour.seul .jw{width:auto;border:0;flex-direction:row;gap:8px;padding:4px 14px 4px 8px;font-size:13px}
+/* Une famille arrive : le nombre monte au-dessus de la jauge */
+.st{position:relative}
+.st .arr{position:absolute;right:10px;top:4px;font-style:normal;font-weight:700;color:#1f7a4a;animation:arr 2.2s steps(12) forwards;pointer-events:none}
+@keyframes arr{from{transform:translateY(10px);opacity:0}20%{opacity:1}to{transform:translateY(-6px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.st .arr{animation:none}}
+/* Sur téléphone, outil en main, la bulle d'aide se réduit à la consigne pour laisser voir la carte */
+#tuto.mini{padding:8px 12px}#tuto.mini .tth>:first-child,#tuto.mini .tth p{display:none}#tuto.mini h4{font-size:16px;margin:0}#tuto.mini .ttf{margin-top:6px}

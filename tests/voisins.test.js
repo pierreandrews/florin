@@ -4,7 +4,7 @@ const path = require('path'), R = f => require(path.join(__dirname, '..', 'js', 
 globalThis.Econ = R('econ.js'); globalThis.Data = R('data.js'); globalThis.Soc = R('societe.js'); globalThis.City = R('city.js');
 const { Data: D, City: C, Riv, Nego: N, Agd: A } = globalThis; let ok = 0, ko = 0; const T = (nom, vrai, detail) => { vrai ? ok++ : ko++; console.log((vrai ? 'OK  ' : 'KO  ') + nom + (detail ? '  [' + detail + ']' : '')); };
 let sd = 5; Math.random = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-const neuf = o => C.create(Object.assign({ seed: 7, name: 'Essai', dif: 'equilibre' }, o)), par = (S, id) => C.partner(S, id), IDS = Object.keys(D.CITIES);
+const neuf = o => C.create(Object.assign({ seed: 7, name: 'Essai', dif: 'equilibre', hameau: 1 }, o)), par = (S, id) => C.partner(S, id), IDS = Object.keys(D.CITIES);
 
 /* ---------- 1. Croissance ---------- */
 // Cinq ans, avec une cité qui grandit de « mul » par mois et des choix imposés par f

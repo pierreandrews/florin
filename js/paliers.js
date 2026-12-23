@@ -12,8 +12,11 @@ const D = root.Data || require('./data.js'), P = root.Prog || require('./progres
 /* pop : habitants nécessaires ; age : âge nécessaire ; mois : délai depuis cet âge ; si : ouverture anticipée.
    Ce qu'il ouvre : pan (panneaux), cat (outils), zone, route, dem (barres de demande), hud (jauges), sli (leviers), fn (vie du jeu). */
 D.PAL = [
-  { id: 'rues', pop: 0, n: 'Premières rues', ic: 'route', d: 'Des rues, des maisons, des champs et un atelier : de quoi loger et occuper les premiers habitants.', pan: ['chemin', 'options', 'aide'], cat: ['route', 'zone'], zone: ['R1', 'A', 'I'], route: [1], dem: ['R', 'agri', 'indus'], hud: ['pop', 'cash'], l: ['Rues', 'Maisons', 'Champs', 'Ateliers'] },
-  { id: 'jardins', pop: 86, n: 'Embellir', ic: 'vert', d: 'Quelques arbres devant les portes, et vous qui descendez dans la rue pour saluer tout le monde.', pan: ['societe'], cat: ['vert'], hud: ['sat'], fn: ['marche'], l: ['Jardins et plantations', 'Sortir à pied', 'Le moral des habitants'] },
+  { id: 'rues', pop: 0, camp: 1, n: 'La première maison', ic: 'maison', d: 'Une terre vide, un chemin, des maisons. Rien d\'autre pour l\'instant.', pan: ['chemin', 'options', 'aide'], cat: ['route', 'zone'], zone: ['R1'], route: [1], dem: ['R'], hud: ['pop', 'cash'], l: ['Chemins', 'Maisons'] },
+  { id: 'champs', pop: 14, camp: 1, n: 'De quoi manger', ic: 'plante', d: 'La cueillette et la pêche ne nourriront pas tout le monde. Les familles demandent des terres à cultiver.', zone: ['A'], dem: ['agri'], l: ['Champs'] },
+  { id: 'ateliers', pop: 32, camp: 1, n: 'Les premiers métiers', ic: 'usine', d: 'Un menuisier, une forgeronne, un tonnelier : ils cherchent un toit pour leurs outils, pas trop près des chambres.', zone: ['I'], dem: ['indus'], l: ['Ateliers'] },
+  { id: 'mairie', pop: 55, camp: 1, n: 'Une mairie', ic: 'conseil', d: 'Les décisions se prennent encore sur une souche. Il est temps d\'avoir une porte où frapper.', cat: ['x'], l: ['Hôtel de ville'] },
+  { id: 'jardins', pop: 86, bes: 'mairie', n: 'Embellir', ic: 'vert', d: 'Quelques arbres devant les portes, et vous qui descendez dans la rue pour saluer tout le monde.', pan: ['societe'], cat: ['vert'], hud: ['sat'], fn: ['marche'], l: ['Jardins et plantations', 'Sortir à pied', 'Le moral des habitants'] },
   { id: 'voisins', pop: 100, n: 'Faire connaissance', ic: 'voisins', d: 'Six cités vivent autour de vous et personne ne s\'est encore présenté. À vous d\'organiser la rencontre.', pan: ['agenda', 'voisins'], fn: ['agenda'], l: ['Votre agenda', 'Les cités voisines', 'Une rencontre à organiser'] },
   { id: 'ecole', pop: 120, n: 'Apprendre', ic: 'edu', d: 'Les enfants sont assez nombreux pour remplir une classe. Un hameau instruit devient une cité riche.', cat: ['edu'], fn: ['inau'], l: ['Écoles et savoir', 'Inaugurations'] },
   { id: 'courrier', pop: 140, n: 'Le courrier du matin', ic: 'journal', d: 'On vous écrit : demandes, offres, querelles de clôture. Il faudra trancher, et dans les temps.', pan: ['journal'], fn: ['mail'], l: ['Dossiers à trancher', 'Journal', 'Fiches « Comprendre »'] },
@@ -36,27 +39,28 @@ D.PAL = [
 P.SLI = { audit: 3, douane: 3, carbone: 3, age: 3, famille: 3, apl: 3, heures: 3, epl: 3, env: 3, hlm: 3, licences: 3, immig: 3, apport: 3, peage: 4, ifi: 4, ubi: 4 };
 P.pal = id => D.PAL.find(q => q.id === id);
 const SRC = {}; for (const k of ['pan', 'cat', 'zone', 'route', 'dem', 'hud', 'sli', 'fn']) { SRC[k] = {}; for (const q of D.PAL) for (const x of q[k] || []) SRC[k][x] = q.id; }
-P.SRC = SRC; P.PAUSE = 8; // jours au moins entre deux paliers
+P.SRC = SRC; P.PAUSE = 8; P.PAUSEF = 2; // jours au moins entre deux paliers ; moins pendant la fondation
 
 /* Une fonction est-elle ouverte ? Sans palier ni âge connu, elle l'est toujours. */
 P.open = function (S, kind, id) { const q = S.prog; if (!q || q.libre) return true; const src = SRC[kind] && SRC[kind][id]; if (src) return !!(q.ouv && q.ouv[src]); return kind === 'sli' && P.SLI[id] ? q.age >= P.SLI[id] : true; };
-const ok = (S, q) => q.si && q.si(S) || S.pop >= (q.pop || 0) && S.prog.age >= (q.age || 1) && (!q.mois || S.prog.age > q.age || S.t - S.prog.ageT >= q.mois);
+const ok = (S, q) => q.si && q.si(S) && S.count('mairie') > 0 || S.pop >= (q.pop || 0) && (!q.bes || S.count(q.bes) > 0) && S.prog.age >= (q.age || 1) && (!q.mois || S.prog.age > q.age || S.t - S.prog.ageT >= q.mois);
 /* Quand cela s'ouvrira-t-il ? « à 130 habitants », « à l'âge « Le Bourg » » */
-P.quandPal = function (S, q) { return q.age > S.prog.age ? 'à l\'âge « ' + D.AGES[q.age].n + ' »' + (q.pop ? ', avec ' + q.pop + ' habitants' : '') : S.pop < q.pop ? 'à ' + q.pop + ' habitants' : 'bientôt'; };
+P.quandPal = function (S, q) { return q.age > S.prog.age ? 'à l\'âge « ' + D.AGES[q.age].n + ' »' + (q.pop ? ', avec ' + q.pop + ' habitants' : '') : S.pop < q.pop ? 'à ' + q.pop + ' habitants' : q.bes && !S.count(q.bes) ? 'dès que la mairie sera bâtie' : 'bientôt'; };
 P.quand = function (S, kind, id) { const src = SRC[kind] && SRC[kind][id]; if (src) return P.quandPal(S, P.pal(src)); const a = P.SLI[id]; return a ? 'à l\'âge « ' + D.AGES[a].n + ' »' : 'bientôt'; };
 /* Le prochain palier encore fermé, et le chemin parcouru depuis le précédent */
 P.next = function (S) { const q = S.prog; if (q.libre) return null; return D.PAL.find(x => !q.ouv[x.id]) || null; };
-P.vers = function (S) { const n = P.next(S); if (!n) return null; if (!n.pop) return { q: n, v: 0 }; const l = D.PAL.filter(x => S.prog.ouv[x.id] && x.pop < n.pop), a = l.length ? Math.max(84, ...l.map(x => x.pop || 0)) : 84; return { q: n, v: Math.max(0, Math.min(1, (S.pop - a) / Math.max(1, n.pop - a))) }; };
+P.vers = function (S) { const n = P.next(S); if (!n) return null; if (!n.pop) return { q: n, v: 0 }; const l = D.PAL.filter(x => S.prog.ouv[x.id] && x.pop < n.pop), a = Math.max(0, ...l.map(x => x.pop || 0)); return { q: n, v: Math.max(0, Math.min(1, (S.pop - a) / Math.max(1, n.pop - a))) }; };
 
 /* Mise en route : nouvelle partie au premier palier ; ancienne sauvegarde, rien ne se referme */
 P.palInit = function (S, fresh) {
-  const q = S.prog; if (q.ouv) return; q.ouv = {}; q.palT = -99; if (fresh && !S.vitrine) { q.ouv.rues = 1; return; }
+  const q = S.prog, l = D.PAL.filter(x => x.camp); if (q.ouv) { if (!S.fond) for (const x of l) q.ouv[x.id] = 1; if (!q.qv) { q.qv = 2; S.quest = (S.quest || 0) + 3; } return; } // partie commencée avec un hameau : sa fondation est faite, et trois objectifs se sont ajoutés avant les siens
+  q.qv = 2; q.ouv = {}; q.palT = -99; if (fresh && !S.vitrine) { q.ouv.rues = 1; if (!S.fond) { for (const x of l) q.ouv[x.id] = 1; S.quest = 4; } return; }
   if (!fresh && S.quest) { const f = D.QUESTS0.slice(0, S.quest); S.quest = D.QUESTS.findIndex(x => { try { return !f.includes(x.n) && x.g(S) < x.t; } catch (e) { return false; } }); if (S.quest < 0) S.quest = D.QUESTS.length; } for (const x of D.PAL) if ((x.age || 1) <= q.age) q.ouv[x.id] = 1;
 };
 P.ouvrir = function (S, id) { const q = P.pal(id); if (!q || S.prog.ouv[id]) return false; S.prog.ouv[id] = 1; S.prog.palT = S.t * 30 + S.day; return true; };
 /* Un palier à la fois, avec le temps de s'en servir avant le suivant */
 P.palDay = function (S) {
-  const q = S.prog; if (q.libre || !q.ouv || S.queue.some(x => x.k === 'palier')) return; const T = S.t * 30 + S.day; if (T - q.palT < P.PAUSE) return; const n = D.PAL.find(x => !q.ouv[x.id] && ok(S, x)); if (!n) return; P.ouvrir(S, n.id); S.queue.push({ k: 'palier', id: n.id }); if (root.City) { root.City.say(S, 'Nouveau palier : ' + n.n + '.', 'pal'); root.City.on.popup && root.City.on.popup(); }
+  const q = S.prog; if (q.libre || !q.ouv || S.queue.some(x => x.k === 'palier')) return; const T = S.t * 30 + S.day, n = D.PAL.find(x => !q.ouv[x.id] && ok(S, x)); if (!n || T - q.palT < (n.camp ? P.PAUSEF : P.PAUSE)) return; P.ouvrir(S, n.id); S.queue.push({ k: 'palier', id: n.id }); if (root.City) { root.City.say(S, 'Nouveau palier : ' + n.n + '.', 'pal'); root.City.on.popup && root.City.on.popup(); }
 };
 if (typeof module !== 'undefined') module.exports = P;
 })(typeof window !== 'undefined' ? window : globalThis);

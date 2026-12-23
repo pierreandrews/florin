@@ -81,12 +81,12 @@ function marche(S, j, v) {
 }
 R.elInit = function (S) { // point de départ : personne n'est au-dessus ni au-dessous de sa trajectoire
   const e = S.econ; if (e.ech == null) e.ech = 1; for (const j of e.partners) if (j.z == null) { j.z = j.z0 = ln(e.ech); j.y = j.p = 0; j.m0 = marche(S, j, R.ouv(S, j).v).m; j.gt = 0; j.am1 = j.amen; }
-  if (S.riv.N0 == null) Object.assign(S.riv, { N0: Math.max(40, S.pop || 84), N1: S.pop || 84, gN: 0, gL: 0, k0: e.know || 0 });
+  if (S.riv.N0 == null) Object.assign(S.riv, { N0: Math.max(84, S.pop), N1: Math.max(84, S.pop), gN: 0, gL: 0, k0: e.know || 0 });
 };
 R.RANG = [[0, 'Village'], [2000, 'Bourg'], [5000, 'Petite ville'], [12e3, 'Ville'], [40e3, 'Grande ville'], [1e5, 'Métropole']]; R.rang = p => R.RANG.filter(r => p >= r[0]).pop()[1];
 const PAL = [1500, 2000, 3000, 5000, 8000, 12e3, 20e3, 30e3, 40e3, 60e3, 1e5, 15e4, 2e5, 3e5, 5e5], FETE = { metro: 'inaugure un nouveau quartier d\'affaires', azur: 'allonge ses quais', ferru: 'allume un haut-fourneau de plus', valdo: 'plante de nouveaux coteaux', silic: 'ouvre un campus', rose: 'dessine une promenade fleurie' };
 function grandir(S) {
-  const q = S.riv, e = S.econ, L = R.EL, N = Math.max(40, S.pop); R.elInit(S); const dN = clamp(ln(N / (q.N1 || N)), -.05, .08); q.gN = (q.gN || 0) * .7 + .3 * dN; q.gL = (q.gL || 0) * .96 + .04 * dN; const venus = Math.max(0, N - (q.N1 || N)) * L.part; q.N1 = N;
+  const q = S.riv, e = S.econ, L = R.EL, N = Math.max(84, S.pop); R.elInit(S); const dN = clamp(ln(N / (q.N1 || N)), -.05, .08); q.gN = (q.gN || 0) * .7 + .3 * dN; q.gL = (q.gL || 0) * .96 + .04 * dN; const venus = Math.max(0, N - (q.N1 || N)) * L.part; q.N1 = N;
   const src = e.partners.map(j => j.pop / j.dist * Math.exp(-.02 * (j.sat - 55)) * ((q.act[j.id + 'talents'] || 0) > S.t ? 2.5 : 1)), st = src.reduce((a, x) => a + x, 0);
   e.partners.forEach((j, i) => {
     const p0 = j.pop, o = R.ouv(S, j), M = marche(S, j, o.v), sim = semb(S, j), q0 = R.INIT[j.id], sav = Math.max(0, (e.know || 0) - (q.k0 || 0)) * L.savoir * clamp(Math.exp(o.v), 0, 1.6) * (j.rel / 60);

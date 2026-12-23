@@ -147,10 +147,18 @@ Deux séances sont séparées d'au moins cinq mois. En huit ans simulés, on en 
 
 ## 5. Ville, logement, migrations
 
-**Le hameau.** Une partie commence avec 84 habitants environ. Plusieurs réglages rendent cette taille viable, et s'effacent quand la cité grandit :
+**La fondation.** Une partie commence sur une terre vide. Le calendrier attend la première maison. Jusqu'à 120 habitants, les règles ci-dessous remplacent le marché du logement et les migrations de la suite de cette section. Ce sont des réglages de jeu :
+
+- la première famille compte six personnes, les suivantes trois à cinq. Il en vient une tous les demi-jours à un jour, si un logement est libre ;
+- une famille ne s'installe que s'il y a de quoi vivre : `22 + postes / 66`, où `postes` est la capacité des champs et des ateliers dans l'unité de la carte. Les 22 premiers vivent de cueillette et de pêche ;
+- champs et ateliers sont équipés dès leur ouverture : les fondateurs arrivent avec leurs outils ;
+- les prix et les salaires de départ sont ceux d'un village ordinaire de 84 habitants. Partir de l'équilibre d'une économie de huit personnes donnait des salaires absurdes ;
+- les cités voisines ne rétrécissent pas parce que vous partez de zéro : leur taille de référence ne descend pas sous celle qu'elles auraient face à ce même village.
+
+**Le hameau.** D'autres réglages rendent viable une très petite cité, et s'effacent quand elle grandit :
 
 - les premiers champs sont plus productifs (terres neuves, d'après Ricardo, 1817, de mémoire) : +0,45 en logarithme, divisé par e tous les 900 habitants ;
-- sept sans-emploi sur dix aident sur la terre familiale au lieu d'être comptés chômeurs (d'après Lewis, 1954, de mémoire). La part est divisée par e tous les 450 habitants ;
+- sept sans-emploi sur dix aident sur la terre familiale au lieu d'être comptés chômeurs (d'après Lewis, 1954, de mémoire). La part est divisée par e tous les 450 habitants. S'y ajoutent trois sur dix au tout début, divisés par e tous les 45 habitants, dans la limite de 97 % ;
 - l'Archipel verse une dotation aux petites cités, qui s'éteint au-delà de quelques milliers d'habitants ;
 - un service de proximité ajuste son personnel à la population : une école de hameau n'a qu'une classe ;
 - tant que les commerces, les bureaux ou les hôtels ne sont pas ouverts par un palier, 80 % de leur demande se reporte sur les activités ouvertes ;
@@ -192,7 +200,7 @@ Les équations sont les mêmes partout. Seules les conditions changent.
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
 | Caisse de départ | 4,2 Mƒ | 3,2 Mƒ | 2,4 Mƒ | 1,7 Mƒ |
-| Dette héritée (% du PIB) | 0 | 0 | 15 | 40 |
+| Emprunt de départ (% du PIB) | 0 | 0 | 15 | 40 |
 | Ampleur des chocs | 0,6 | 0,85 | 1,15 | 1,6 |
 | Activité des rivales | 0,5 | 0,8 | 1,1 | 1,6 |
 | Dotation reçue | 1,6 | 1,2 | 1 | 0,6 |
@@ -298,7 +306,7 @@ Ces mécanismes agissent sur des mois ou des années. Les coefficients sans ment
 
 ## 11. Progression
 
-**Paliers.** Quinze paliers de population ouvrent le jeu peu à peu, puis l'âge 3 ouvre le Conseil, les filières et les grands projets. Tant qu'une fonction est fermée, son mécanisme dort : pas de panne d'électricité avant 160 habitants, pas d'imprévu avant 225, pas de manifestation avant 500. Rien n'est donc subi sans levier pour y répondre.
+**Paliers.** Dix-huit paliers de population ouvrent le jeu peu à peu, à partir des seuls chemins et maisons. Celui des jardins demande aussi une mairie. À ces dix-huit s'ajoutent les âges : l'âge 3 ouvre le Conseil, les filières et les grands projets. Tant qu'une fonction est fermée, son mécanisme dort : pas de panne d'électricité avant 160 habitants, pas d'imprévu avant 225, pas de manifestation avant 500. Rien n'est donc subi sans levier pour y répondre.
 
 **Âges.** Le Bourg, La Ville, La Cité, La Métropole, puis l'âge de l'héritage. Chacun demande une partie de ses objectifs (3 sur 5, 4 sur 6, 5 sur 7, 5 sur 7), ouvre des panneaux et des réglages, et propose une vocation définitive avec son prix.
 
@@ -343,20 +351,22 @@ L'énergie va de 0 à 100. Tous ces chiffres sont des réglages de jeu.
 
 ## 13. Rythme mesuré
 
-Seize parties simulées de douze ans, quatre par niveau, avec une mairie automatique qui construit selon la demande, vote des lois, négocie et honore ses rendez-vous. Année médiane d'arrivée à chaque âge :
+Seize parties simulées de douze ans, quatre par niveau, depuis la terre vide, avec une mairie automatique qui construit selon la demande, vote des lois, négocie et honore ses rendez-vous. Année médiane d'arrivée à chaque âge :
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| La Ville | 3,2 | 3,5 | 3,4 | 3,6 |
-| La Cité | 4,8 | 5,4 | 5,3 | 5,8 |
-| La Métropole | 8,9 | 9,7 | 9,4 | 10,6 |
-| Habitants à l'an 12 | 3 800 à 5 100 | 2 800 à 5 100 | 2 800 à 6 200 | 3 000 à 4 800 |
-| Dette la plus haute en fin d'année (% du PIB) | 2 à 3 | 2 à 5 | 6 | 16 |
-| Négociations et conférences | 14 à 15 | 13 à 14 | 13 à 15 | 14 |
+| La Ville | 3,2 | 3,4 | 3,3 | 3,8 |
+| La Cité | 5,0 | 4,8 | 5,2 | 5,4 |
+| La Métropole | 9,2 | 9,2 | 9,3 | 9,4 (trois parties sur quatre) |
+| Habitants à l'an 12 | 3 800 à 5 900 | 2 200 à 4 400 | 2 000 à 5 600 | 1 600 à 4 000 |
+| Dette la plus haute en fin d'année (% du PIB) | 1 à 3 | 2 à 6 | 6 | 16 |
+| Négociations et conférences | 13 à 14 | 13 à 14 | 14 à 15 | 13 à 14 |
 
-Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 0,5, voisines 1,7, école 3, courrier 6, eau 8, comptes 9, commerces 11, santé 13, loisirs 15, bureaux 18, transports 22, dette 23, cantons 30, fêtes 35, laboratoire 42, Conseil 47, filières 48, grands projets 51.
+Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 1,4, voisines 1,6, école 1,9, courrier 4,1, eau 6,8, comptes 8,6, commerces 11, santé 13, loisirs 16, bureaux 19, transports 22, dette 25, cantons 30, fêtes 37, laboratoire 45, Conseil 48, filières 49, grands projets 52. Pendant la fondation, les champs s'ouvrent vers le jour 2, les ateliers vers le jour 10 et la mairie vers le jour 33.
 
-Les seize parties ont atteint La Métropole. L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
+Quinze parties sur seize ont atteint La Métropole en douze ans. Partir d'une terre vide ou d'un hameau de 84 habitants revient presque au même : la population médiane ne s'écarte pas de plus de 7 %, dans un sens ou dans l'autre.
+
+**Terrains réservés (réglage de jeu).** Une case prévue pour un usage refuse toute autre zone, rue, équipement ou plantation, qu'elle soit bâtie ou non. Il faut d'abord la libérer : rien à payer si elle est vide, 5 kƒ si elle est bâtie. La mairie automatique libère ainsi une vingtaine de cases en douze ans, surtout pour prolonger ses rues. Si elle ne démolit rien pour prolonger ses rues, la cité s'enferme : 360 à 1 700 habitants à l'an 12 dans huit parties. Le jeu donne donc un conseil lorsqu'il ne reste plus de place au bord des rues. L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
 
 ## 14. Limites connues
 
@@ -380,7 +390,7 @@ La première suite contrôle 33 propriétés : concordance des PIB par la produc
 
 La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, adjoints, sauvegarde en plein rendez-vous, même résultat à toutes les vitesses, dix-huit cérémonies, promesses, mensonges, mécanismes lents, prix des travaux, cagnotte, et quatre parties automatiques de douze ans.
 
-La troisième en contrôle 22 : départ au hameau, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties.
+La troisième en contrôle 47 : terre vide, première maison, arrivée des familles, démolition et sauvegarde pendant la fondation, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties, terrains réservés qui gardent leur usage.
 
 La quatrième en contrôle 20 : croissance des voisines selon vos choix, chaque sujet et chaque réponse de négociation, engagements tenus, rompus ou dénoncés, vote à cinq sur sept, fréquence des invitations, sauvegarde.
 

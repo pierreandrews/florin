@@ -438,7 +438,7 @@ E.step = function (s, G, P, opt) {
 
   /* --- 5. Salaires : courbe de Phillips augmentée / courbe de salaire ------ */
   // Au hameau, ceux qui n'ont pas d'emploi aident sur la terre de la famille au lieu d'être comptés chômeurs (Lewis, 1954). Cela s'efface quand la cité grandit.
-  const uT = [0, 1, 2].map(q => clamp(1 - Eq[q] / Math.max(LF[q], 1), .005, .95)), ter = PRM.terre * Math.exp(-N / 450);
+  const uT = [0, 1, 2].map(q => clamp(1 - Eq[q] / Math.max(LF[q], 1), .005, .95)), ter = Math.min(.97, PRM.terre * Math.exp(-N / 450) + .3 * Math.exp(-N / 45)); // les toutes premières familles vivent presque entièrement de cueillette et de jardins
   o.aides = 0; for (let q = 0; q < 3; q++) { const x = ter * [1, .8, .4][q] * Math.max(0, LF[q] - Eq[q]); LF[q] -= x; o.aides += x; }
   const u = [0, 1, 2].map(q => clamp(1 - Eq[q] / Math.max(LF[q], 1), .005, .95));
   const nat = [.075, .055, .04].map((b, q) => clamp(b + .09 * (P.chom - .57) + .012 * epl + (q === 0 ? .03 * (P.rsa - .35) + 1.1 * exc : 0) + m('unat') + clamp(PRM.hyst * ((s.ul == null ? .075 : s.ul) - .075), -.008, .05), .02, .22));

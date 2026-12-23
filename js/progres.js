@@ -11,11 +11,11 @@ const O = S => S.econ.out;
 
 /* ============================ Âges ======================================================== */
 D.AGES = [null,
-  { n: 'Le Hameau', d: 'Une petite mairie, une rue, des champs. Apprenez à loger, nourrir et instruire.', need: 3, goals: [
+  { n: 'Le Hameau', d: 'Une première maison, une rue, des champs. Apprenez à loger, nourrir et instruire.', need: 3, goals: [
     { n: '400 habitants', key: 1, d: 'Ouvrez des terrains et des emplois : il en faut 400 pour devenir un bourg.', g: S => frac(S.pop, 400), v: S => num(S.pop) },
     { n: 'Trois services de proximité', d: 'École, soins, sécurité, bibliothèque…', g: S => frac(['ecole', 'creche', 'biblio', 'dispensaire', 'police', 'pompiers', 'marche'].filter(k => S.count(k)).length, 3), v: S => ['ecole', 'creche', 'biblio', 'dispensaire', 'police', 'pompiers', 'marche'].filter(k => S.count(k)).length + ' sur 3' },
     { n: 'Une première réforme', d: 'Changez une règle dans « Budget et règles ».', g: S => S.stats.reforms ? 1 : 0, v: S => S.stats.reforms ? 'faite' : 'à faire' },
-    { n: '25 plantations', g: S => frac(S.stats.planted, 25), v: S => num(S.stats.planted) },
+    { n: 'Dix plantations', d: 'Arbres ou fleurs, sur les terrains libres.', g: S => frac(S.stats.planted, 10), v: S => num(S.stats.planted) + ' sur 10' },
     { n: 'Un bain de foule', d: 'Descendez dans la rue et parlez à cinq habitants.', g: S => frac(S.dis ? S.dis.nt : 0, 5), v: S => (S.dis ? S.dis.nt : 0) + ' sur 5' }] },
   { n: 'Le Bourg', d: 'Des quartiers, des voisins, des colères. On emprunte, on commerce, on rend des comptes.', need: 4, goals: [
     { n: '1 500 habitants', g: S => frac(S.pop, 1500), v: S => num(S.pop) },
@@ -49,7 +49,7 @@ P.goals = S => { const a = D.AGES[S.prog.age], l = a.goals.map(g => { let v = 0,
 /* Vocations : un grand choix à chaque âge, définitif, avec un avantage et un prix */
 D.VOC = {
   2: [{ id: 'francport', n: 'Port franc', ic: 'bateau', d: 'Quais ouverts jour et nuit, douaniers accommodants.', pro: 'Transport moins cher, exportations +6 %', con: 'Fraude plus facile, confiance −4', m: { access: .10, exp_commerce: .06, exp_indus: .06, exp_agri: .06 }, tr: -4 },
-      { id: 'villejardin', n: 'Ville-jardin', ic: 'fleur', d: 'Un arbre par habitant, un jardin par école.', pro: 'Cadre de vie et visiteurs, plantations à moitié prix', con: 'On construit 6 % moins vite', m: { amen: .06, tour: .10, housing: -.05 } },
+      { id: 'villejardin', n: 'Ville-jardin', ic: 'fleur', d: 'Des fleurs aux carrefours, un jardin par école.', pro: 'Cadre de vie et visiteurs, plantations à moitié prix', con: 'On construit 6 % moins vite', m: { amen: .06, tour: .10, housing: -.05 } },
       { id: 'ateliers', n: 'Ville d\'ateliers', ic: 'usine', d: 'Le savoir-faire se transmet d\'établi en établi.', pro: 'Industrie +4 %, moins de chômage durable', con: 'Air un peu moins pur, visiteurs −8 %', m: { tfp_indus: .04, unat: -.006, tour: -.08, amen: -.02 } }],
   3: [{ id: 'savoirs', n: 'Cité des savoirs', ic: 'idee', d: 'Chaque quartier a sa salle d\'étude.', pro: 'Savoir et diplômés en hausse, expériences moitié moins chères', con: 'Loyers tirés par les diplômés, −1 chez les ouvriers', m: { know: .004, mob: .08, sat0: -1 } },
       { id: 'solidaire', n: 'Cité solidaire', ic: 'coeur', d: 'Personne ne reste sur le quai.', pro: 'Confiance +8, ouvriers et aînés plus satisfaits', con: 'Prestations plus chères, entreprises −3', m: { sat0: 2.5, sat3: 1.5, cost: 7, satB: -3 }, tr: 8 },
@@ -153,7 +153,7 @@ D.PROMS = {
   emploi: { n: S => 'Ramener le chômage sous ' + num(P.tg.emploi(S) * 100, 1) + ' %', tg: S => Math.max(.05, O(S).u - .015), ok: (S, p) => O(S).u <= p.tgt, v: (S) => num(O(S).u * 100, 1) + ' %', th: 'emploi' },
   ecole: { n: () => 'Mieux desservir les quartiers en écoles', tg: S => Math.min(.95, S.G.cov.edu + .12), ok: (S, p) => S.G.cov.edu >= p.tgt, v: (S, p) => num(S.G.cov.edu * 100) + ' sur ' + num(p.tgt * 100), th: 'services', c: S => S.G.cov.edu < .85 },
   soins: { n: () => 'Rapprocher les soins des habitants', tg: S => Math.min(.95, S.G.cov.sante + .12), ok: (S, p) => S.G.cov.sante >= p.tgt, v: (S, p) => num(S.G.cov.sante * 100) + ' sur ' + num(p.tgt * 100), th: 'services', c: S => S.G.cov.sante < .85 },
-  arbres: { n: () => 'Planter cinquante arbres ou parterres', tg: S => S.stats.planted + 50, ok: (S, p) => S.stats.planted >= p.tgt, v: (S, p) => num(Math.max(0, 50 - p.tgt + S.stats.planted)) + ' sur 50', th: 'climat' },
+  arbres: { n: () => 'Planter vingt arbres ou parterres', tg: S => S.stats.planted + 20, ok: (S, p) => S.stats.planted >= p.tgt, v: (S, p) => num(Math.max(0, 20 - p.tgt + S.stats.planted)) + ' sur 20', th: 'climat' },
   impots: { n: () => 'Ne pas augmenter les impôts', tg: S => P.taxes(S.P), ok: () => false, ko: (S, p) => P.taxes(S.P) > p.tgt + .004, keep: 1, v: () => 'jusqu\'au terme', th: 'impots' },
   dette: { n: S => 'Ramener la dette sous ' + num(P.tg.dette(S) * 100) + ' % du PIB', tg: S => Math.max(0, O(S).debtR - .08), ok: (S, p) => O(S).debtR <= p.tgt, v: S => num(O(S).debtR * 100) + ' %', th: 'dette', c: S => O(S).debtR > .15 },
   logement: { n: () => 'Bâtir des logements pour 300 personnes', tg: S => S.G.housing + 300, ok: (S, p) => S.G.housing >= p.tgt, v: (S, p) => num(Math.max(0, 300 - p.tgt + S.G.housing)) + ' sur 300', th: 'logement' },
@@ -224,7 +224,7 @@ P.casAnswer = function (S, i, k) { const ok = D.CAS[i].r === k; S.prog.cas[i] = 
 
 /* ============================ Herbier ======================================================================= */
 D.HERB = [
-  { id: 'paquerette', n: 'Pâquerette', h: 'Planter trente fois', c: ['#ffffff', '#f4b73f'], t: S => S.stats.planted >= 30 }, { id: 'coquelicot', n: 'Coquelicot', h: 'Parler à vingt habitants', c: ['#e8485c', '#2b2140'], t: S => S.dis.nt >= 20, pl: 22 }, { id: 'lavande', n: 'Lavande', h: 'Cinq champs cultivés et un air pur', c: ['#8a63d8', '#b79af0'], t: S => S.econ.poll < 14 && Object.values(S.blds).filter(b => b.zt === 'A').length >= 5, pl: 23 },
+  { id: 'paquerette', n: 'Pâquerette', h: 'Planter douze fois', c: ['#ffffff', '#f4b73f'], t: S => S.stats.planted >= 12 }, { id: 'coquelicot', n: 'Coquelicot', h: 'Parler à vingt habitants', c: ['#e8485c', '#2b2140'], t: S => S.dis.nt >= 20, pl: 22 }, { id: 'lavande', n: 'Lavande', h: 'Cinq champs cultivés et un air pur', c: ['#8a63d8', '#b79af0'], t: S => S.econ.poll < 14 && Object.values(S.blds).filter(b => b.zt === 'A').length >= 5, pl: 23 },
   { id: 'tulipe', n: 'Tulipe', h: 'Traverser une bulle immobilière', c: ['#f47a3c', '#f4b73f'], t: S => S.mec.im.nk > 0, pl: 24 }, { id: 'tournesol', n: 'Tournesol', h: 'Couvrir 130 % des besoins en électricité, sans charbon', c: ['#f4b73f', '#6a4226'], t: S => S.G.energy > 1.3 && !S.count('charbon') && S.pop > 900, pl: 25 }, { id: 'rose', n: 'Rose ancienne', h: 'Atteindre 75 de relations avec Roseraie-les-Bains', c: ['#ff7fb0', '#c9324a'], t: S => S.econ.partners.find(j => j.id === 'rose').rel >= 75, pl: 26 },
   { id: 'muguet', n: 'Muguet', h: 'Un discours réussi le 1er Mai', c: ['#ffffff', '#5fae4c'], t: S => S.dis.ok.travail }, { id: 'bleuet', n: 'Bleuet de France', h: 'Une commémoration réussie', c: ['#4c7be0', '#2b2140'], t: S => S.dis.ok.armistice || S.dis.ok.mai8 }, { id: 'nenuphar', n: 'Nénuphar', h: 'Signer le pacte de la mer', c: ['#ffb8d2', '#f4b73f'], t: S => S.mec.mer.pact },
   { id: 'edelweiss', n: 'Edelweiss', h: 'Garder un solde positif deux ans de suite', c: ['#fff8ec', '#e9c46a'], t: S => S.hist.length >= 24 && S.hist.slice(-24).every(x => x.bal > 0) }, { id: 'orchidee', n: 'Orchidée', h: 'Construire la serre botanique', c: ['#b67af0', '#ffd54a'], t: S => S.count('serre') }, { id: 'arum', n: 'Arum', h: 'Sortir d\'une épidémie avec moins de 0,2 % de victimes', c: ['#ffffff', '#ffd54a'], t: S => S.mec.epL && S.mec.epL.dead / S.pop < .002 },
@@ -238,6 +238,7 @@ P.herbCheck = function (S) { for (const h of D.HERB) if (!S.prog.herb[h.id]) { l
 P.init = function (S, fresh) {
   const q = S.prog = S.prog || { neuf: 1 }; const old = q.neuf && !fresh; delete q.neuf;
   const d = { age: 1, ageT: 0, libre: 0, voc: [], fil: null, lab: null, pj: [], prom: [], fam: null, cas: {}, casT: 0, herb: {}, gr: [], wins: 0, vu: {}, ask: 0 }; for (const k in d) if (q[k] === undefined) q[k] = d[k];
+  for (const p of q.prom) if (p.id === 'arbres' && !p.st && /cinquante/.test(p.n)) { p.n = D.PROMS.arbres.n(); p.tgt -= 30; } // promesse d'une partie plus ancienne
   if (!q.fil) q.fil = { on: ['ble', 'fleurs', 'peche'], pr: {}, tgt: null, fund: 1, choc: null }; if (!q.lab) q.lab = { bel: {}, run: null, done: 0, pub: [], bil: [], pts: 0 };
   if (old) { const p = S.pop, n = S.cantons.filter(c => c.on).length; q.age = p > 9000 ? 4 : p > 3500 ? 4 : p > 1300 && n > 1 ? 3 : p > 600 ? 2 : 1; for (const k in P.SRC.pan) q.vu[k] = 1; } // partie commencée avant les âges : placée à l'âge qui lui correspond
   if (S.econ && !S.econ.hid) { S.econ.hid = {}; const soft = S.dif === 'promenade'; for (const k in E.HID0) { const h = E.HID[k]; let u = 0; for (let i = 0; i < 6; i++) u += City().hash(S.seed, i * 7 + 3, k.length * 31 + k.charCodeAt(0)); S.econ.hid[k] = old || soft ? h.m : clamp(h.m + (u - 3) * 1.414 * h.sd, h.lo, h.hi); } }
