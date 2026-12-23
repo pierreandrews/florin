@@ -36,7 +36,7 @@ function plein(k, a, r, until, again) {
 
 /* ---------- Un dossier à trancher --------------------------------------------------------------- */
 U.dossier = function (d) {
-  const S = U.S, q = Agd.DOS[d.q.k]; d.seen = 1; if (!Agd.valid(S, d)) { S.agd.dos = S.agd.dos.filter(x => x !== d); U.toast('Ce dossier n\'a plus d\'objet.', 'info'); return U.hud(); }
+  root.Lire.vu(); const S = U.S, q = Agd.DOS[d.q.k]; d.seen = 1; if (!Agd.valid(S, d)) { S.agd.dos = S.agd.dos.filter(x => x !== d); U.toast('Ce dossier n\'a plus d\'objet.', 'info'); return U.hud(); }
   const ch = q.ch(S, d.q); let pri = 0; U.dialog({ ic: q.ic(S, d.q), title: q.n(S, d.q), sub: 'Réponse attendue avant ' + Agd.when(S, d.until), text: q.t(S, d.q), ch: ch.map((c, i) => { const hr = c.self || c.h === 0 ? 0 : Agd.hours(S, 'dossier', { q: d.q, i }), at = hr ? Agd.free(S, hr) : null, off = !!c.off; const p = !pri && !off; if (p) pri = 1; return { t: c.t, d: c.d, off, c: p ? 'pri' : '', tag: c.self ? '' : hr ? H(hr) + (at != null && at > Agd.now(S) + .02 ? ', ' + Agd.when(S, at) : ', maintenant') : 'sans délai', f: () => tranche(d, i) }; }), fin: [{ t: 'Décider plus tard' }] });
 };
 function tranche(d, i) { const S = U.S, r = Agd.decide(S, d.id, i); if (r.ok) { if (r.e) suite(r); else { Au.play('loi'); U.hud(); U.refresh(); } return; } if (r.late) return plein('dossier', { q: d.q, i }, r, d.until, () => { S.agd.dos = S.agd.dos.filter(x => x !== d); }); Au.play('erreur'); U.toast(r.no, 'warn'); U.refresh(); }
@@ -46,7 +46,7 @@ let tk = ''; U.trayKey = () => { tk = ''; };
 U.tray = function () {
   const S = U.S, e = $('mail'), l = S.agd.dos.slice().sort((a, b) => a.until - b.until), lex = S.mail && S.mail.k === 'lex' ? D.LEX.find(x => x.id === S.mail.id) : null, n = Agd.now(S), d = l[0], hl = d ? Math.max(0, d.until - n) : 0; const k = l.map(x => x.id).join() + '|' + (lex ? lex.id : '') + '|' + (d ? Math.ceil(hl / 4) : ''); if (k === tk) return; tk = k; e.textContent = ''; e.hidden = !d && !lex;
   if (d) { const q = Agd.DOS[d.q.k], p = clamp(hl / Math.max(1, d.until - (d.t0 || d.until - 72)), 0, 1); e.append(h('button.dosb', { type: 'button', onclick: () => { Au.play('ouvre'); U.dossier(d); } }, Ic.el(q.ic(S, d.q), 24), h('div', h('b', q.n(S, d.q)), h('small', 'Réponse avant ' + Agd.when(S, d.until)), h('div.jau', h('i', { style: 'width:' + p * 100 + '%;background:' + (p < .25 ? '#e8485c' : '#4c7be0') })))), h('div.row.mb', btn('Répondre', () => U.dossier(d), 'sm.pri'), l.length > 1 ? btn('Les ' + l.length + ' dossiers', () => U.open('agenda', 2), 'sm') : null)); }
-  if (lex) { const done = () => { S.mail = null; tk = ''; U.tray(); }; e.append(h('div', { className: d ? 'lxs' : '' }, h('div.row', { style: 'flex-wrap:nowrap;align-items:flex-start' }, Ic.el('idee', 24), h('div', h('b', lex.n), h('small', lex.t.split(/(?<=\.) /)[0]))), h('div.row.mb', btn('Comprendre', () => { root.Panels.fiche = lex.id; done(); U.open('aide', 1); }, 'sm'), btn('Plus tard', done, 'sm')))); }
+  if (lex) { const done = () => { root.Lire.vu(); S.mail = null; tk = ''; U.tray(); }; e.append(h('div', { className: d ? 'lxs' : '' }, h('div.row', { style: 'flex-wrap:nowrap;align-items:flex-start' }, Ic.el('idee', 24), h('div', h('b', lex.n), h('small', lex.t.split(/(?<=\.) /)[0]))), h('div.row.mb', btn('Comprendre', () => { root.Panels.fiche = lex.id; done(); U.open('aide', 1); }, 'sm'), btn('Plus tard', done, 'sm')))); }
   U.badge('agenda', l.some(x => !x.seen) && U.panel !== 'agenda');
 };
 
@@ -101,7 +101,7 @@ POP.age = function () {
 };
 /* Palier atteint : dire ce qui s'ouvre, puis proposer la leçon */
 POP.palier = function (q) {
-  const S = U.S, p = Prog.pal(q.id); if (!p) return; U.deploie(true); Au.play('gagne'); if (root.Game.opt.cons === 0) { U.toast('Palier atteint : ' + p.n + '. ' + p.d, 'pal'); return; } const nx = Prog.next(S), k = D.PAL.indexOf(p) + 1;
+  const S = U.S, p = Prog.pal(q.id); if (!p) return; U.deploie(true); Au.play('gagne'); if (root.Game.opt.cons === 0) { U.toast('Palier atteint : ' + p.n + '. ' + p.d, 'pal'); root.Lire.pause('mot', 'Nouveau palier', p.n, p.n + ' ' + p.d); return; } const nx = Prog.next(S), k = D.PAL.indexOf(p) + 1;
   U.dialog({ ic: p.ic, title: p.n, sub: 'Palier ' + k + ' sur ' + D.PAL.length + (p.pop ? ', ' + num(S.pop) + ' habitants' : ''), text: p.d, body: h('div', h('div.ouv', p.l.map(t => h('span.tag.g', t))), nx ? h('p.mut', 'Le suivant s\'ouvrira ' + Prog.quandPal(S, nx) + '.') : h('p.mut', 'C\'était le dernier. La cité est entre vos mains.')), fin: [{ t: 'Je me débrouille', f: () => root.Tuto.vu(p.id) }, { t: 'Montrez-moi', c: 'pri', f: () => root.Tuto.lecon(p.id) }] });
 };
 POP.krach = q => { const S = U.S; Au.play('refus'); U.dialog({ ic: 'baisse', title: 'Le marché immobilier se retourne', text: 'Les prix montaient parce qu\'ils montaient. Ils baissent maintenant pour la même raison. Les ménages endettés réduisent leurs achats, les chantiers s\'arrêtent.', body: h('div.kp', h('div', h('small', 'Surévaluation corrigée'), h('b', pct(q.sev, 0))), h('div', h('small', 'Crédit immobilier'), h('b', pct(q.cr, 0) + ' du PIB')), h('div', h('small', 'Durée probable'), h('b', '4 ans'))), fin: [{ t: 'Voir le marché', f: () => U.open('eco', 4) }, { t: 'Prendre note', c: 'pri' }] }); void S; };

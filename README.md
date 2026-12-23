@@ -13,18 +13,32 @@ Vérifié dans Chrome, sur ordinateur et en taille téléphone, et avec le moteu
 
 Une terre vide, zéro habitant. Vous choisissez où poser la première maison. Le temps vous attend jusque-là. Un chemin se trace alors devant la porte, et une première famille arrive dans la journée.
 
-D'autres suivent si elles trouvent un toit et de quoi vivre. En un mois environ, le campement a ses champs, ses ateliers et sa mairie. Les chemins de terre deviennent alors des rues.
+D'autres suivent si elles trouvent un toit et de quoi vivre. En une semaine environ, le campement a ses champs, ses ateliers et sa mairie. Les chemins de terre deviennent alors des rues.
+
+## Qui s'installe, et pourquoi
+
+Vous réservez le terrain, les familles et les entreprises décident de venir. La première condition est la rue : **une rue ou un chemin à deux cases au plus, diagonales comprises**. Plus loin, rien ne se bâtit. Quand vous dessinez une zone, la partie claire est celle qui convient, et les cases trop éloignées sont orange. Un terrain sans rue devient gris, avec un panneau rouge.
+
+| Pour... | Il faut aussi |
+|---|---|
+| Des habitants | Un toit libre et de quoi vivre, puis du travail et une cité agréable |
+| Des champs, au début | Des bouches à nourrir |
+| Des usines, commerces ou bureaux | Une affaire qui rapporte plus que l'argent investi ne coûte, des locaux déjà bien remplis, des bras, des impôts supportables |
+
+Le panneau « Qui s'installe, et pourquoi » (la maison, à gauche) dit pour chaque activité ce qui est rempli, ce qui freine et ce qui bloque. Le principal blocage s'affiche aussi à droite de l'écran. Cliquez sur un terrain réservé pour savoir ce qu'il attend.
 
 Un terrain réservé garde son usage. Tant que rien n'y est bâti, un dessin au sol et un panneau disent à quoi il servira : maisons, immeubles, commerces, usines, champs... On ne peut y mettre ni autre zone, ni rue, ni équipement, ni arbre. Pour en changer, libérez-le avec « Démolir ».
+
+## Les paliers
 
 Le reste arrive avec les habitants. Chaque palier ouvre une partie du jeu, avec une courte leçon que l'on peut passer et revoir dans « Aide ».
 
 | Habitants | Ce qui s'ouvre |
 |---|---|
 | 0 | Chemins, maisons |
-| 14 | Champs |
-| 32 | Ateliers |
-| 55 | Mairie |
+| 10 | Champs |
+| 26 | Ateliers |
+| 45 | Mairie |
 | 86, avec une mairie | Jardins, promenade à pied, moral |
 | 100 | Agenda, cités voisines, première rencontre à organiser |
 | 120 | École, inaugurations |
@@ -71,6 +85,8 @@ Vider les données du navigateur efface tout. Exportez de temps en temps.
 
 La durée d'un jour se règle dans « Partie et réglages » : 1, 2, 3 ou 5 minutes.
 
+**Le temps s'arrête pour vous laisser lire**, puis repart à la même vitesse. C'est le cas à chaque palier, quand un événement demande une réponse, quand une alerte ou un dossier arrive, et quand une réunion commence. Pour un simple message, un bandeau décompte le temps de lecture (3 à 9 secondes). Il attend si vous posez la souris dessus ou si vous ouvrez un panneau. « Reprendre » ou la barre d'espace relance tout de suite, « Rester en pause » garde le temps arrêté. Le réglage « Pause pour lire » enlève le bandeau ; les fenêtres, elles, arrêtent toujours le temps.
+
 Quatre niveaux au choix en fondant la cité : Promenade, Équilibre, Exigeant (proposé par défaut), Impitoyable. Les règles économiques ne changent pas, seules les conditions de départ et la dureté du monde changent.
 
 Le jeu s'arrête quand l'onglet est caché.
@@ -113,6 +129,8 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `js/rivaux.js` | Les six cités rivales : croissance, buts, coups, classement |
 | `js/nego.js` | Négociations, conférences et engagements |
 | `js/paliers.js` | Ce qui s'ouvre, et quand |
+| `js/pourquoi.js` | Ce qui fait venir ou retient habitants et entreprises |
+| `js/lire.js` | Pause automatique pour lire |
 | `js/savoir.js` | Fiches « Comprendre » et dossiers du maire |
 | `js/societe.js` | Fêtes, jours fériés, manifestations, foule |
 | `js/city.js` | Carte, construction, politique, sauvegarde |
@@ -130,7 +148,7 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `docs/MODELE.md` | Équations, calibration, sources, limites |
 | `tests/econ.test.js` | 33 vérifications : `node tests/econ.test.js` |
 | `tests/systemes.test.js` | 59 vérifications : `node tests/systemes.test.js` |
-| `tests/paliers.test.js` | 47 vérifications : `node tests/paliers.test.js` |
+| `tests/paliers.test.js` | 61 vérifications : `node tests/paliers.test.js` |
 | `tests/voisins.test.js` | 20 vérifications : `node tests/voisins.test.js` |
 
 Pour changer l'équilibre du jeu, commencez par `js/data.js` (niveaux `D.DIFF`, coûts, effets des lois) et le bloc `PRM` en tête de `js/econ.js`.

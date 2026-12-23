@@ -159,7 +159,7 @@ void main(){
   if(gl>0.){ vec3 w=m==${M.LAMP}?vec3(1.,.86,.55):mix(vec3(1.,.80,.42),vec3(1.,.90,.66),fract(vCol.a*3.3)); c=mix(c,w,gl*.94); em=max(em,gl*(m==${M.LAMP}?1.:.62)); }
   if(m==${M.SPARK}){ c=mix(col*1.25,vec3(1.,.97,.85),.25); em=1.; }
   if(uFp>.5&&m!=${M.SPARK}){ float dd=length(vW-uEye); float f=1.-exp(-pow(dd*uFogK,1.5)); f*=1.-.55*gl; c=mix(c,uFog,clamp(f,0.,1.)); em*=1.-.6*f; }
-  if(flag==3.) c=mix(c,vec3(.45,1.,.62),.45); else if(flag==4.) c=mix(c,vec3(1.,.32,.36),.6); else if(flag==5.) c*=1.18+.16*sin(uTime*5.);
+  if(flag==3.) c=mix(c,vec3(.45,1.,.62),.45); else if(flag==4.) c=mix(c,vec3(1.,.32,.36),.6); else if(flag==7.) c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.80,.81,.86),.88); else if(flag==6.) c=mix(c,vec3(1.,.66,.12),.75); else if(flag==5.) c*=1.18+.16*sin(uTime*5.);
   o0=vec4(c,em); o1=vec4(N*.5+.5,ol);
 }`;
 

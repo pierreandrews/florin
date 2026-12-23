@@ -12,10 +12,10 @@ const D = root.Data || require('./data.js'), P = root.Prog || require('./progres
 /* pop : habitants nécessaires ; age : âge nécessaire ; mois : délai depuis cet âge ; si : ouverture anticipée.
    Ce qu'il ouvre : pan (panneaux), cat (outils), zone, route, dem (barres de demande), hud (jauges), sli (leviers), fn (vie du jeu). */
 D.PAL = [
-  { id: 'rues', pop: 0, camp: 1, n: 'La première maison', ic: 'maison', d: 'Une terre vide, un chemin, des maisons. Rien d\'autre pour l\'instant.', pan: ['chemin', 'options', 'aide'], cat: ['route', 'zone'], zone: ['R1'], route: [1], dem: ['R'], hud: ['pop', 'cash'], l: ['Chemins', 'Maisons'] },
-  { id: 'champs', pop: 14, camp: 1, n: 'De quoi manger', ic: 'plante', d: 'La cueillette et la pêche ne nourriront pas tout le monde. Les familles demandent des terres à cultiver.', zone: ['A'], dem: ['agri'], l: ['Champs'] },
-  { id: 'ateliers', pop: 32, camp: 1, n: 'Les premiers métiers', ic: 'usine', d: 'Un menuisier, une forgeronne, un tonnelier : ils cherchent un toit pour leurs outils, pas trop près des chambres.', zone: ['I'], dem: ['indus'], l: ['Ateliers'] },
-  { id: 'mairie', pop: 55, camp: 1, n: 'Une mairie', ic: 'conseil', d: 'Les décisions se prennent encore sur une souche. Il est temps d\'avoir une porte où frapper.', cat: ['x'], l: ['Hôtel de ville'] },
+  { id: 'rues', pop: 0, camp: 1, n: 'La première maison', ic: 'maison', d: 'Une terre vide, un chemin, des maisons. Rien d\'autre pour l\'instant.', pan: ['chemin', 'installe', 'options', 'aide'], cat: ['route', 'zone'], zone: ['R1'], route: [1], dem: ['R'], hud: ['pop', 'cash'], l: ['Chemins', 'Maisons'] },
+  { id: 'champs', pop: 10, camp: 1, n: 'De quoi manger', ic: 'plante', d: 'La cueillette et la pêche ne nourriront pas tout le monde. Les familles demandent des terres à cultiver.', zone: ['A'], dem: ['agri'], l: ['Champs'] },
+  { id: 'ateliers', pop: 26, camp: 1, n: 'Les premiers métiers', ic: 'usine', d: 'Un menuisier, une forgeronne, un tonnelier : ils cherchent un toit pour leurs outils, pas trop près des chambres.', zone: ['I'], dem: ['indus'], l: ['Ateliers'] },
+  { id: 'mairie', pop: 45, camp: 1, n: 'Une mairie', ic: 'conseil', d: 'Les décisions se prennent encore sur une souche. Il est temps d\'avoir une porte où frapper.', cat: ['x'], l: ['Hôtel de ville'] },
   { id: 'jardins', pop: 86, bes: 'mairie', n: 'Embellir', ic: 'vert', d: 'Quelques arbres devant les portes, et vous qui descendez dans la rue pour saluer tout le monde.', pan: ['societe'], cat: ['vert'], hud: ['sat'], fn: ['marche'], l: ['Jardins et plantations', 'Sortir à pied', 'Le moral des habitants'] },
   { id: 'voisins', pop: 100, n: 'Faire connaissance', ic: 'voisins', d: 'Six cités vivent autour de vous et personne ne s\'est encore présenté. À vous d\'organiser la rencontre.', pan: ['agenda', 'voisins'], fn: ['agenda'], l: ['Votre agenda', 'Les cités voisines', 'Une rencontre à organiser'] },
   { id: 'ecole', pop: 120, n: 'Apprendre', ic: 'edu', d: 'Les enfants sont assez nombreux pour remplir une classe. Un hameau instruit devient une cité riche.', cat: ['edu'], fn: ['inau'], l: ['Écoles et savoir', 'Inaugurations'] },
@@ -39,7 +39,7 @@ D.PAL = [
 P.SLI = { audit: 3, douane: 3, carbone: 3, age: 3, famille: 3, apl: 3, heures: 3, epl: 3, env: 3, hlm: 3, licences: 3, immig: 3, apport: 3, peage: 4, ifi: 4, ubi: 4 };
 P.pal = id => D.PAL.find(q => q.id === id);
 const SRC = {}; for (const k of ['pan', 'cat', 'zone', 'route', 'dem', 'hud', 'sli', 'fn']) { SRC[k] = {}; for (const q of D.PAL) for (const x of q[k] || []) SRC[k][x] = q.id; }
-P.SRC = SRC; P.PAUSE = 8; P.PAUSEF = 2; // jours au moins entre deux paliers ; moins pendant la fondation
+P.SRC = SRC; P.PAUSE = 8; P.PAUSEF = .8; // jours au moins entre deux paliers ; moins pendant la fondation
 
 /* Une fonction est-elle ouverte ? Sans palier ni âge connu, elle l'est toujours. */
 P.open = function (S, kind, id) { const q = S.prog; if (!q || q.libre) return true; const src = SRC[kind] && SRC[kind][id]; if (src) return !!(q.ouv && q.ouv[src]); return kind === 'sli' && P.SLI[id] ? q.age >= P.SLI[id] : true; };

@@ -237,6 +237,10 @@ function panneau(id) {
   m.box(-r - .022, y - .022, -.014, r + .022, y + 2 * r + .022, .014, vif); for (const s of [-1, 1]) { const z = s * .0145, f = s * .021; m.box(-r, y, Math.min(z, z + s * .003), r, y + 2 * r, Math.max(z, z + s * .003), 0xfffaf0);
     PICTO[id].forEach((l, j) => { for (let i = 0; i < 9;) { if (l[i] !== '#') { i++; continue; } let k = i; while (k < 9 && l[k] === '#') k++; const xa = (i - 4.5) * u * s, xb = (k - 4.5) * u * s, yt = y + r + (4.5 - j) * u; m.box(Math.min(xa, xb), yt - u, Math.min(z, f), Math.max(xa, xb), yt, Math.max(z, f), ink); i = k; } }); } return m;
 }
+/* Panneau rouge « pas de rue » : une chaussée et ses pointillés, barrés */
+function sansrue() {
+  const m = mk(504), R = .15; for (const [w, h] of [[R, R * .62], [R * .82, R * .82], [R * .62, R]]) m.box(-w, -h, -.012, w, h, .012, 0xd8304a); for (const s of [-1, 1]) { const f = (x0, y0, x1, y1, c, e) => m.box(x0, y0, Math.min(s * .012, s * (.016 + e)), x1, y1, Math.max(s * .012, s * (.016 + e)), c); f(-.072, -.095, .072, .095, 0xfffaf0, 0); for (let k = 0; k < 3; k++) f(-.012, -.082 + k * .062, .012, -.046 + k * .062, 0x4a4258, .003); f(-.056, -.095, -.044, .095, 0x4a4258, .003); f(.044, -.095, .056, .095, 0x4a4258, .003); for (let k = -4; k <= 4; k++) f(k * .026 - .017, k * .026 - .017, k * .026 + .017, k * .026 + .017, 0xd8304a, .006); } return m;
+}
 Md.PICTO = PICTO; Md.LOTS = LOTS;
 
 /* ---------- Déclaration ------------------------------------------------------------------------- */
@@ -256,6 +260,7 @@ Md.init = function () {
   Md.foot = {}; const def = (k, m, o) => { Md.foot[k] = foot(m); G.define(k, m, o); }; if (Md.more) Md.more(S, N);
   for (const k in F) for (let l = 1; l <= 3; l++) for (let v = 0; v < Md.VAR[k]; v++) def(k + '_' + l + '_' + v, F[k](v, l));
   for (const k in S) def(k, S[k]());
+  G.define('sansrue', sansrue(), { noShadow: true });
   for (const k in LOTS) { G.define('lot_' + k, lot(k)); G.define('marque_' + k, marque(k), { noShadow: true }); G.define('panneau_' + k, panneau(k)); } // on marche dessus : pas d'empreinte
   for (const k in N) def(k, N[k](), k === 'mote' ? { noShadow: true, layer: 9 } : k === 'touffe' ? { noShadow: true } : k === 'fumee' ? { layer: 8, noShadow: true } : k === 'curseur' || k === 'etincelle' || k === 'repere' || k === 'graine' || k.startsWith('em_') || ['conf', 'goutte', 'flaque', 'etoile', 'poing'].includes(k) ? { noShadow: true } : null);
 };

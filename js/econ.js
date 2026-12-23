@@ -603,12 +603,13 @@ E.step = function (s, G, P, opt) {
   const pol = [.4, 1, 1.3][P.immig] * (1 + m('mig'));
   const vac = Math.max(0, hs * .985 - (s.J + sum(s.A) + s.S));
   const partA = .5 * s.partners.reduce((a, j) => a + j.amen, 0) / s.partners.length;
+  const nA = sum(s.A), att = o.att = { rev: 0, serv: .55 * serv, cadre: .60 * amen - partA, riv: -.35 * Math.log(ri), V: 0 }; // ce qui attire ou retient, moyenne des trois qualifications
   for (let q = 0; q < 3; q++) {
     const x = w[q] / wMean, net = w[q] * (1 - E.atr(P, x));
     const ey = (1 - u[q]) * net + u[q] * Math.max(rsaL, P.chom * w[q] * .8) + P.ubi;
     const ref = [1.72, 2.25, 3.55][q] * s.frontier;
     const V = .48 * Math.log(ey / cpi / ref) + 0.10 + .55 * serv + .60 * amen - partA - (q === 2 ? 2.2 * P.ifi : 0) - .12 * Math.max(0, (o.debtR || 0) - .7) + .25 * s.conf - (s.cash < 0 ? .10 : 0) - .35 * Math.log(ri) + m('V') + m('V' + q);
-    o.V[q] = V;
+    o.V[q] = V; att.V += V * s.A[q] / nA; att.rev += .48 * Math.log(ey / cpi / ref) * s.A[q] / nA;
     const sel = P.immig === 0 ? [.5, .8, 1.3][q] : P.immig === 1 ? [.8, 1, 1.3][q] : 1;
     const inn = (s.A[q] * .0125 + [2.6, 1.8, .8][q] + [14, 9, 3][q] * pion * clamp(1.3 - 3 * uT[q], .2, 1.1) + PRM.appel * vide[q]) * Math.exp(1.7 * Math.min(V, .5)) * pol * sel, out = s.A[q] * .0042 * Math.exp(-2 * Math.max(V, -1));
     const mv = inn - out;

@@ -149,8 +149,11 @@ Deux séances sont séparées d'au moins cinq mois. En huit ans simulés, on en 
 
 **La fondation.** Une partie commence sur une terre vide. Le calendrier attend la première maison. Jusqu'à 120 habitants, les règles ci-dessous remplacent le marché du logement et les migrations de la suite de cette section. Ce sont des réglages de jeu :
 
-- la première famille compte six personnes, les suivantes trois à cinq. Il en vient une tous les demi-jours à un jour, si un logement est libre ;
+- la première famille compte six personnes, la deuxième quatre ou cinq, les suivantes trois à cinq. Il en vient une tous les demi-jours à un jour, si un logement est libre. Ces délais sont multipliés par 0,4 sous 14 habitants et par 0,65 sous 60 ;
+- rien ne se bâtit à plus de deux cases d'une rue ou d'un chemin, diagonales comprises. Cette règle vaut pendant toute la partie ;
 - une famille ne s'installe que s'il y a de quoi vivre : `22 + postes / 66`, où `postes` est la capacité des champs et des ateliers dans l'unité de la carte. Les 22 premiers vivent de cueillette et de pêche ;
+- quand il reste de quoi nourrir moins de 14 personnes de plus, les familles bâtissent elles-mêmes un champ ou un atelier sur les terrains réservés, en un demi-jour à un jour ;
+- le jeu vérifie les paliers en continu, et laisse au moins 0,8 jour entre deux paliers de la fondation ;
 - champs et ateliers sont équipés dès leur ouverture : les fondateurs arrivent avec leurs outils ;
 - les prix et les salaires de départ sont ceux d'un village ordinaire de 84 habitants. Partir de l'équilibre d'une économie de huit personnes donnait des salaires absurdes ;
 - les cités voisines ne rétrécissent pas parce que vous partez de zéro : leur taille de référence ne descend pas sous celle qu'elles auraient face à ce même village.
@@ -355,16 +358,18 @@ Seize parties simulées de douze ans, quatre par niveau, depuis la terre vide, a
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| La Ville | 3,2 | 3,4 | 3,3 | 3,8 |
-| La Cité | 5,0 | 4,8 | 5,2 | 5,4 |
-| La Métropole | 9,2 | 9,2 | 9,3 | 9,4 (trois parties sur quatre) |
-| Habitants à l'an 12 | 3 800 à 5 900 | 2 200 à 4 400 | 2 000 à 5 600 | 1 600 à 4 000 |
-| Dette la plus haute en fin d'année (% du PIB) | 1 à 3 | 2 à 6 | 6 | 16 |
-| Négociations et conférences | 13 à 14 | 13 à 14 | 14 à 15 | 13 à 14 |
+| La Ville | 3,1 | 3,3 | 3,3 | 3,6 |
+| La Cité | 4,8 | 4,8 | 4,6 | 5,3 |
+| La Métropole | 8,9 | 9,2 | 8,8 | 10,5 |
+| Habitants à l'an 12 | 3 300 à 4 800 | 2 800 à 5 100 | 2 100 à 4 900 | 2 800 à 3 600 |
+| Dette la plus haute en fin d'année (% du PIB) | 1 à 5 | 2 à 5 | 5 à 6 | 14 à 15 |
+| Négociations et conférences | 14 à 15 | 14 à 15 | 13 à 14 | 13 à 14 |
 
-Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 1,4, voisines 1,6, école 1,9, courrier 4,1, eau 6,8, comptes 8,6, commerces 11, santé 13, loisirs 16, bureaux 19, transports 22, dette 25, cantons 30, fêtes 37, laboratoire 45, Conseil 48, filières 49, grands projets 52. Pendant la fondation, les champs s'ouvrent vers le jour 2, les ateliers vers le jour 10 et la mairie vers le jour 33.
+Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 0,5, voisines 0,8, école 1,0, courrier 3,4, eau 5,5, comptes 7,0, commerces 8,9, santé 11, loisirs 14, bureaux 17, transports 20, dette 23, cantons 28, fêtes 35, laboratoire 44, Conseil 46, filières 47, grands projets 50. Pendant la fondation, en réservant des terrains à mesure, les champs s'ouvrent au bout d'un demi-jour, les ateliers vers le jour 2 et la mairie vers le jour 5. En temps réel, à la vitesse normale, le premier palier arrive environ une minute après la première maison.
 
-Quinze parties sur seize ont atteint La Métropole en douze ans. Partir d'une terre vide ou d'un hameau de 84 habitants revient presque au même : la population médiane ne s'écarte pas de plus de 7 %, dans un sens ou dans l'autre.
+Les seize parties ont atteint La Métropole en douze ans. Partir d'une terre vide ou d'un hameau de 84 habitants revient presque au même : la population médiane par niveau ne s'écarte pas de plus de 9 %, dans un sens ou dans l'autre.
+
+**Pause pour lire.** Durée du bandeau : 1,8 seconde, plus un tiers de seconde par mot, entre 3 et 9 secondes. C'est un réglage de jeu. Sur cinq parties simulées de huit ans, cela fait quatre à cinq bandeaux par mois de jeu, douze au plus.
 
 **Terrains réservés (réglage de jeu).** Une case prévue pour un usage refuse toute autre zone, rue, équipement ou plantation, qu'elle soit bâtie ou non. Il faut d'abord la libérer : rien à payer si elle est vide, 5 kƒ si elle est bâtie. La mairie automatique libère ainsi une vingtaine de cases en douze ans, surtout pour prolonger ses rues. Si elle ne démolit rien pour prolonger ses rues, la cité s'enferme : 360 à 1 700 habitants à l'an 12 dans huit parties. Le jeu donne donc un conseil lorsqu'il ne reste plus de place au bord des rues. L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
 
@@ -390,7 +395,7 @@ La première suite contrôle 33 propriétés : concordance des PIB par la produc
 
 La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, adjoints, sauvegarde en plein rendez-vous, même résultat à toutes les vitesses, dix-huit cérémonies, promesses, mensonges, mécanismes lents, prix des travaux, cagnotte, et quatre parties automatiques de douze ans.
 
-La troisième en contrôle 47 : terre vide, première maison, arrivée des familles, démolition et sauvegarde pendant la fondation, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties, terrains réservés qui gardent leur usage.
+La troisième en contrôle 61 : terre vide, premier palier en moins d'une journée, accord entre ce que dit le panneau « Qui s'installe, et pourquoi » et ce que fait le jeu, décompte de la pause pour lire, première maison, arrivée des familles, démolition et sauvegarde pendant la fondation, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties, terrains réservés qui gardent leur usage.
 
 La quatrième en contrôle 20 : croissance des voisines selon vos choix, chaque sujet et chaque réponse de négociation, engagements tenus, rompus ou dénoncés, vote à cinq sur sept, fréquence des invitations, sauvegarde.
 

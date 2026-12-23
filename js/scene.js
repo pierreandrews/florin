@@ -62,9 +62,10 @@ Sc.model = o => o.zt ? o.zt + '_' + o.l + '_' + (o.v % Md.VAR[o.zt]) : o.t;
 const TREES = [null, 'arbre0', 'arbre1', 'cerisier', 'jacaranda', 'mimosa', 'sapin', 'sapin2', 'palmier', 'buisson'];
 /* Un panneau par groupe de terrains voisins de même usage (au plus six cases par panneau), un pictogramme par case */
 function terrains(l) {
-  st.lots = l.map(i => [i % W + .5, (i / W | 0) + .5, D.ZONES[S.zone[i]].id]); st.pans = []; const rest = new Set(l);
-  for (const i of l) { if (!rest.has(i)) continue; const g = [], q = [i]; rest.delete(i); while (q.length && g.length < 6) { const j = q.shift(), x = j % W, z = j / W | 0; g.push(j); for (const [a, b] of DIR) { const n = IN(x + a, z + b) ? I(x + a, z + b) : -1; if (rest.has(n) && S.zone[n] === S.zone[i] && g.length + q.length < 6) { rest.delete(n); q.push(n); } } } for (const j of q) rest.add(j);
-    const cx = g.reduce((s, j) => s + j % W, 0) / g.length, cz = g.reduce((s, j) => s + (j / W | 0), 0) / g.length, j = g.reduce((a, j) => Math.hypot(j % W - cx, (j / W | 0) - cz) < Math.hypot(a % W - cx, (a / W | 0) - cz) - 1e-6 ? j : a, g[0]); st.pans.push([j % W + .5, (j / W | 0) + .5, D.ZONES[S.zone[j]].id]); }
+  const loin = i => !C.access(S, i % W, i / W | 0); // trop loin d'une rue : la case est grise, et le groupe porte un panneau rouge
+  st.lots = l.map(i => [i % W + .5, (i / W | 0) + .5, D.ZONES[S.zone[i]].id, loin(i) ? 7 : 0]); st.pans = []; const rest = new Set(l);
+  for (const i of l) { if (!rest.has(i)) continue; const g = [], q = [i]; rest.delete(i); while (q.length && g.length < 6) { const j = q.shift(), x = j % W, z = j / W | 0; g.push(j); for (const [a, b] of DIR) { const n = IN(x + a, z + b) ? I(x + a, z + b) : -1; if (rest.has(n) && S.zone[n] === S.zone[i] && loin(n) === loin(i) && g.length + q.length < 6) { rest.delete(n); q.push(n); } } } for (const j of q) rest.add(j);
+    const cx = g.reduce((s, j) => s + j % W, 0) / g.length, cz = g.reduce((s, j) => s + (j / W | 0), 0) / g.length, j = g.reduce((a, j) => Math.hypot(j % W - cx, (j / W | 0) - cz) < Math.hypot(a % W - cx, (a / W | 0) - cz) - 1e-6 ? j : a, g[0]); st.pans.push([j % W + .5, (j / W | 0) + .5, D.ZONES[S.zone[j]].id, loin(j) ? 7 : 0]); }
 }
 function statics() {
   for (const k in lists) lists[k].length = 0; smokes.length = 0; const lots = [], T = S.T, short = S.G ? clamp(1 - S.G.energy, 0, .8) : 0, lack = short > 0 ? short + .1 : 0;
@@ -76,7 +77,7 @@ function statics() {
     if (tl === 2) { if (h < .22 && T.dist[(z * SUB + 2) * HW + x * SUB + 2] < 30) { const rv = Math.abs(x + .5 - C.river(S.seed, z + .5)) < 3 && z > 14; if (rv) put(h < .1 ? 'nenuphar' : 'roseau', x + .5, h < .1 ? -.15 : -.2, z + .5, h2 * 6, h3, -99, 1.2, 0); } continue; }
     if (tl === 3) { const y = T.h[(z * SUB + 2) * HW + x * SUB + 2]; if (h < .5 && y < 2.2) put(h2 < .5 ? 'sapin' : 'sapin2', x + .5 + (h2 - .5) * .4, y, z + .5, h3 * 6, h, -99, .8 + h3 * .4, 0); else if (h > .9 && y < 2.6) put('rocher', x + .5, y, z + .5, h2 * 6, h3, -99, 1.5, 0); continue; }
     if (tl !== 1) continue; const y = T.h[(z * SUB + 2) * HW + x * SUB + 2], sand = T.mat[(z * SUB + 2) * HW + x * SUB + 2] === 2, zoned = S.zone[i];
-    if (zoned) { put('lot_' + D.ZONES[zoned].id, x + .5, 0, z + .5, 0, h, -99, 1, 0); lots.push(i); continue; } // terrain réservé : on le dégage et on le balise
+    if (zoned) { put('lot_' + D.ZONES[zoned].id, x + .5, 0, z + .5, 0, h, -99, 1, C.access(S, x, z) ? 0 : 7); lots.push(i); continue; } // terrain réservé : on le dégage et on le balise
     if (t && t < 20) { const jx = (h2 - .5) * .34, jz = (h3 - .5) * .34; put(TREES[t], x + .5 + jx, y, z + .5 + jz, h * 6.28, h2, -99, .92 + h3 * .42, 0); if (h < .5 && t !== 8) put('fleur' + (h * 6 | 0) % 3, x + .3 + h2 * .4, y, z + .8, h3 * 6, h, -99, 1, 0); if (t < 6 && h > .55) put(TREES[t], x + .5 - jx * 1.6, y, z + .5 - jz * 1.6 + .2, h3 * 6.28, h3, -99, .7, 0); }
     else if (t === 20) { const c = Math.floor(h * 8); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) put('fleur1', x + .18 + a * .32, y, z + .18 + b * .32, (a + b) * 1.57, ((c + a) % 8) / 53 + .002, -99, 1.15, 0); put('buisson2', x + .5, y, z + .5, 0, h, -99, .8, 0); }
     else if (t === 21) { for (let k = 0; k < 6; k++) put(k % 3 ? 'fleur' + (k % 3) : 'touffe', x + hash(x, z, 30 + k), y, z + hash(x, z, 40 + k), k, hash(x, z, 50 + k), -99, 1.2, 0); }
@@ -115,9 +116,9 @@ function life(dt) {
   const cold = G.env.season > 2.6 || G.env.season < .15; for (let i = 0; i < smokes.length; i += 4) { let s = smokes[i + 3]; if (s < 0) { if (!cold) continue; s = -s; } for (let k = 0; k < 3; k++) push('fumee', smokes[i], smokes[i + 1], smokes[i + 2], 0, (i * .37 + k / 3) % 1, s); }
   const se = G.env.season, w = G.env.weather, snow = se > 2.72 && se < 3.86; let kind = w > .4 ? (snow ? 2 : 3) : se > 3.8 || se < 1 ? 0 : se > 1.9 && se < 2.9 ? 1 : snow ? 2 : -1, nm = w > .4 ? Math.round(380 * w) : kind === 0 ? 90 : kind === 1 ? 80 : 60; if (kind >= 0) for (let i = 0; i < nm; i++) push('mote', 0, 0, 0, 0, i / nm + .001, kind === 3 ? 1.1 : 1.2, kind);
   // Pictogrammes et panneaux restent lisibles quel que soit l'angle : ils tournent avec la vue, sauf à pied
-  if (st.lots) { const r = G.fp.on ? Math.PI / 4 : G.cam.yaw, sx = Math.sin(r) * .30, sz = Math.cos(r) * .30; for (const p of st.lots) push('marque_' + p[2], p[0], 0, p[1], r, 0, 1, 0); for (const p of st.pans) push('panneau_' + p[2], p[0] - sx, 0, p[1] - sz, r, 0, 1, 0); }
+  if (st.lots) { const r = G.fp.on ? Math.PI / 4 : G.cam.yaw, sx = Math.sin(r) * .30, sz = Math.cos(r) * .30; for (const p of st.lots) push('marque_' + p[2], p[0], 0, p[1], r, 0, 1, p[3]); for (const p of st.pans) { push('panneau_' + p[2], p[0] - sx, 0, p[1] - sz, r, 0, 1, p[3]); if (p[3]) push('sansrue', p[0] - sx, .92 + .03 * Math.sin(Sc.time * 2.4 + p[0]), p[1] - sz, r, 0, 1.5, 0); } }
   rue(dt); if (root.Pov && root.Pov.draw) root.Pov.draw(push);
-  for (const g of Sc.ghost) push(g.n, g.x, g.y || 0, g.z, g.r || 0, g.s == null ? .31 : g.s, 1, g.ok ? 3 : 4); for (const c of Sc.cells) push('curseur', c[0] + .5, 0, c[1] + .5, 0, 0, 1, c[2] ? 3 : 4);
+  for (const g of Sc.ghost) push(g.n, g.x, g.y || 0, g.z, g.r || 0, g.s == null ? .31 : g.s, 1, g.ok ? 3 : 4); for (const c of Sc.cells) push('curseur', c[0] + .5, 0, c[1] + .5, 0, 0, 1, c[2] === 2 ? 6 : c[2] ? 3 : 4);
   // Un même modèle peut être à la fois posé sur la carte et animé (aperçu avant de construire, décor de cérémonie) : les deux s'ajoutent
   for (const k in buf) { const b = buf[k], l = lists[k]; if (!l || !l.length) { G.instances(k, b.a, b.n); continue; } if (b.n) { const a = new Float32Array(l.length + b.n * 8); a.set(l); a.set(b.a.subarray(0, b.n * 8), l.length); G.instances(k, a, a.length / 8); b.m = 1; } else if (b.m) { b.m = 0; G.instances(k, l, l.length / 8); } }
 }
@@ -170,7 +171,7 @@ function overlay() {
     let r = 0, g = 0, b = 0, a = 0; const own = S.cantons[T.canton[i]].on;
     if (th) { const q = clamp(v.f(i), 0, 1), [c0, c1] = RAMP[v.r]; r = lerp(c0[0], c1[0], q); g = lerp(c0[1], c1[1], q); b = lerp(c0[2], c1[2], q); a = own ? 225 : 90; }
     else if (Sc.view === 'cantons') { const c = D.CANTONS[T.canton[i]].c; [r, g, b] = c; a = own ? 150 : 70; const x = i % W, z = i / W | 0; for (const [p, q] of DIR) if (IN(x + p, z + q) && T.canton[I(x + p, z + q)] !== T.canton[i]) a = own ? 225 : 150; }
-    else { const zi = S.zone[i]; if (zi && (Sc.zoning || Sc.view === 'zones' || !S.bAt[i])) { [r, g, b] = D.ZONES[zi].c; a = Sc.zoning || Sc.view === 'zones' ? 190 : 105; } else if (!own) { r = 196; g = 196; b = 226; a = 74; } }
+    else { const zi = S.zone[i]; if (zi && (Sc.zoning || Sc.view === 'zones' || !S.bAt[i])) { [r, g, b] = D.ZONES[zi].c; a = Sc.zoning || Sc.view === 'zones' ? 190 : 105; } else if (!own) { r = 196; g = 196; b = 226; a = 74; } else if (Sc.zoning === 2 && T.tile[i] === 1 && !S.road[i] && !S.bAt[i] && C.access(S, i % W, i / W | 0)) { r = 255; g = 250; b = 205; a = 120; } } // en zonage : la partie claire est à portée d'une rue
     if (Sc.radius && !th) { const x = i % W + .5, z = (i / W | 0) + .5, d = Math.hypot(x - Sc.radius.x, z - Sc.radius.z); if (d < Sc.radius.r) { const q = 1 - (d / Sc.radius.r) ** 2; r = lerp(r, 76, .8); g = lerp(g, 123, .8); b = lerp(b, 224, .8); a = Math.max(a, 40 + 120 * q); } }
     ov[i * 4] = r; ov[i * 4 + 1] = g; ov[i * 4 + 2] = b; ov[i * 4 + 3] = a;
   }

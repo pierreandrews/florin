@@ -9,6 +9,22 @@ const add = (b, ...k) => b.append(...k.flat(9).filter(x => x != null && x !== fa
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1), low = t => /^[A-ZÉ]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1), jau = (v, c) => h('div.jau', h('i', { style: 'width:' + clamp(v, 0, 1) * 100 + '%' + (c ? ';background:' + c : '') })), pl = (n, s, p) => num(n) + ' ' + (n > 1 ? p || s + 's' : s), svg = Ch.s, sx = (a, s) => { const e = svg('text', a); e.textContent = s; return e; };
 const vers = (S, b) => { if (!b) return; U.close(); Sc.goal.x = b.x + b.w / 2; Sc.goal.z = b.z + b.d / 2; Sc.goal.view = 9; Sc.sel = b.id; Sc.dirty(); };
 
+/* ============================ Qui s'installe, et pourquoi ============================================ */
+P.conditions = l => h('ul.cond', l.map(q => h('li.v' + (q.v + 1), Ic.el(['non', 'info', 'oui'][q.v + 1], 20, ['Manque', 'Passable', 'Rempli'][q.v + 1]), h('div', h('b', q.t), q.d ? h('small', q.d) : null))));
+/* Le schéma de la portée d'une rue : deux cases de chaque côté, diagonales comprises */
+function portee(S) {
+  const c = document.createElement('canvas'), n = 14, m = 7, u = 20; c.width = n * u; c.height = m * u; const g = c.getContext('2d'), ch = !S.count('mairie'); for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const rue = y === 3 && x > 1 && x < 10, ok = !rue && Math.abs(y - 3) <= 2 && x >= 0 && x <= 11; g.fillStyle = rue ? ch ? '#d8b184' : '#918ca2' : ok ? '#bfe6a4' : '#e6dfd6'; g.fillRect(x * u, y * u, u - 1, u - 1); if (rue) { g.fillStyle = ch ? '#b48a5e' : '#fdf6ea'; g.fillRect(x * u + 5, y * u + 9, 9, 2); } }
+  const M = ['...##...', '..####..', '.######.', '########', '.######.', '.##..##.', '.##..##.'], pic = (x, y, f, k) => { g.fillStyle = f; M.forEach((r, j) => [...r].forEach((p, i) => { if (p === '#') g.fillRect(x * u + 2 + i * 2, y * u + 3 + j * 2, 2, 2); })); if (k) { g.strokeStyle = '#c9324a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x * u + 3, y * u + 3); g.lineTo(x * u + 16, y * u + 16); g.moveTo(x * u + 16, y * u + 3); g.lineTo(x * u + 3, y * u + 16); g.stroke(); } };
+  for (const [x, y] of [[3, 2], [5, 1], [8, 5], [11, 4]]) pic(x, y, '#1f6b3c'); for (const [x, y] of [[4, 6], [13, 2], [12, 0]]) pic(x, y, '#8d8494', 1); c.className = 'portee'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Une rue dessert les deux cases de chaque côté. Plus loin, rien ne se bâtit.'); return c;
+}
+const ETI = { oui: ['g', 'Ça vient'], mou: ['', 'Rien ne presse'], non: ['r', 'Bloqué'] }, replis = {};
+P.installe = { sub: () => 'Vous réservez le terrain, eux décident de venir', draw(b, S) {
+  const l = root.Why.liste(S).map(s => root.Why.sect(S, s)), v = S.count('mairie') ? 'une rue' : 'un chemin';
+  add(b, h('div.box.regle', portee(S), h('p', h('b', 'La règle d\'or : ' + v + ' à deux cases au plus.'), ' Maison, champ ou usine, rien ne se bâtit plus loin. Les cases sans ' + v.split(' ')[1] + ' sont grises sur la carte, avec un panneau rouge.')));
+  for (const q of l) { const e = ETI[q.et], d = h('details.card.lex.inst', h('summary', Ic.el(q.ic, 36), h('div', h('b', q.q), h('small', q.titre)), h('span.tag' + (e[0] ? '.' + e[0] : ''), e[1])), q.cons ? h('p.cons', q.cons) : null, P.conditions(q.l)); d.open = replis[q.s] != null ? replis[q.s] : l.length < 4 || q.et === 'non'; d.addEventListener('toggle', () => { replis[q.s] = d.open; }); b.append(d); }
+  add(b, h('p.mut', 'Vert : c\'est rempli. Jaune : cela freine un peu. Rouge : cela bloque.'));
+} };
+
 /* Première ouverture : à quoi sert ce panneau, en deux phrases */
 P.INTRO = {
   chemin: ['Voici le cap', 'Quand assez d\'objectifs sont atteints, la cité change d\'âge et vous choisissez sa vocation. Chaque âge ouvre de nouveaux leviers : inutile de tout apprendre le premier jour.'],
