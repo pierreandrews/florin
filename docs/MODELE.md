@@ -1,0 +1,377 @@
+# Le modèle de Florin
+
+Ce document décrit ce que le jeu calcule, d'où viennent les équations et ce qui reste approximatif.
+Le moteur économique est dans [js/econ.js](../js/econ.js), la ville et la politique dans [js/city.js](../js/city.js), les cités rivales dans [js/rivaux.js](../js/rivaux.js), les fêtes et manifestations dans [js/societe.js](../js/societe.js). Les mécanismes lents sont dans [js/mecanismes.js](../js/mecanismes.js), la progression dans [js/progres.js](../js/progres.js), l'agenda dans [js/agenda.js](../js/agenda.js), les discours dans [js/discours.js](../js/discours.js), les écarts de conduite dans [js/frasques.js](../js/frasques.js).
+
+**À savoir avant de lire**
+
+- C'est un modèle de jeu. Il vise les bons signes, les bons ordres de grandeur et des arbitrages crédibles, pas la prévision.
+- Les références économiques ont été mobilisées de mémoire. Celles marquées ✓ ont été recoupées en ligne (résumés et extraits, pas toujours l'article complet). Les autres sont à vérifier avant tout usage hors du jeu.
+- Les chiffres de manifestations viennent de comptages publiés, relevés sur des sources secondaires listées à la fin.
+
+## 1. Cadre
+
+Petite économie ouverte en union monétaire. Unité : le millier de florins constants (kƒ).
+
+**Le temps.** Les équations sont écrites pour un mois. Chaque jour, le jeu calcule le mois à venir et n'en parcourt qu'un trentième. Le hasard de la conjoncture est tiré une fois par mois. Après deux ans, l'écart avec un calcul mois par mois est inférieur à 0,1 % sur le PIB et les prix. À vitesse normale, un jour dure une minute.
+
+- **Ménages** : trois niveaux de qualification (ouvriers et employés, professions intermédiaires, cadres) et les retraités.
+- **Secteurs** : agriculture, industrie, commerce, bureaux et tech, tourisme, plus le secteur public et le logement.
+- **Reste du monde** : six cités voisines, chacune avec sa taille, sa distance, ses spécialités, ses prix, sa fiscalité et son humeur.
+
+La carte fournit au moteur les logements, les locaux, les emplois publics, la couverture des services, l'énergie, l'eau, l'accessibilité et l'agrément. Le moteur renvoie la demande de construction, qui fait pousser les bâtiments.
+
+## 2. Production et emploi
+
+**Technologie.** Pour chaque secteur *k* :
+
+    Y = A · K^α · H^(1−α)
+    H = [ Σ θ_q^(1/σ) · (e_q · L_q)^((σ−1)/σ) ]^(σ/(σ−1))      σ = 1,6
+
+σ est l'élasticité de substitution entre qualifications. La littérature issue de Katz et Murphy (1992) donne 1,4 à 1,8 ✓.
+
+**Productivité.** `ln A` additionne :
+
+| Terme | Valeur | Origine |
+|---|---|---|
+| Agglomération | 0,055 par point de log de population | Combes, Duranton, Gobillon : 0,02 à 0,05 pour la France, 0,02 à 0,10 dans la littérature ✓. Valeur du haut de la fourchette, pour que grandir se sente |
+| Capital public | 0,12 | Bom et Ligthart (2014) : 0,106 en moyenne, 0,122 à long terme ✓ |
+| Capital humain | 0,22 × écart de qualification | Lucas (1988) |
+| Savoir (R&D, université) | accumulation à rendements décroissants | Romer (1990), Nelson et Phelps (1966) |
+| Droits de douane sur les intrants | 0,08 à 0,22 selon le secteur | Amiti, Redding et Weinstein (2019) |
+| Pénurie d'énergie ou d'eau | −0,9 × manque | hypothèse de jeu |
+
+**Le côté court du marché.** L'emploi désiré est le minimum entre ce qui est rentable (offre « classique ») et ce qui permet de servir la demande (offre « keynésienne »). La main-d'œuvre disponible peut encore le limiter. C'est l'approche des équilibres à prix rigides de Barro et Grossman (1971), Malinvaud (1977) et Bénassy. Le panneau Économie affiche le régime dominant et décompose le chômage.
+
+Conséquence pour le joueur : une relance marche en régime keynésien, échoue en régime classique et crée de l'inflation quand les bras manquent.
+
+**Salaires.** Courbe de Phillips par qualification :
+
+    Δw/w (mensuel) = 0,014 · ln(u* / u) + tendance + 0,45 · inflation passée
+
+borné entre −0,7 % et +2,2 % par mois. Le chômage structurel u* dépend de l'assurance chômage, de la protection de l'emploi et du salaire minimum.
+
+**Salaire minimum.** Les salaires des moins qualifiés sont dispersés (loi log-normale, écart-type 0,28). Les employeurs disposent d'une marge de monopsone de 10 % (Manning, 2003). Relever le minimum rogne d'abord cette marge. Au-delà, les salariés dont la productivité est dépassée perdent leur emploi. Résultat sur une ville d'environ 4 500 habitants, moyenne de la troisième année :
+
+| Salaire minimum (% du médian) | 50 | 58 | 65 | 70 | 75 | 80 | 90 |
+|---|---|---|---|---|---|---|---|
+| Chômage des peu qualifiés (%) | 5,3 | 5,7 | 6,8 | 8,4 | 11,1 | 14,5 | 20,7 |
+
+**Investissement.** q marginal lissé, avec un coût d'usage du capital à la Hall et Jorgenson (1967) qui inclut l'impôt sur les sociétés, les subventions, la prime de risque de la cité et la confiance. Les locaux disponibles plafonnent le capital installé : sans terrain zoné, pas d'investissement.
+Un impôt sur les sociétés plus élevé que celui des rivales éloigne en plus les projets : −3,5 % d'investissement par dizaine de points d'écart. La méta-analyse de De Mooij et Ederveen (2003) trouve environ −3,3 % d'investissement étranger par *point* ✓. Le jeu retient bien moins, car il s'agit ici de tout l'investissement et non des seuls capitaux mobiles.
+
+## 3. Ménages, impôts, transferts
+
+**Impôt sur le revenu.** Net = λ · y^(1−τ), le barème de Bénabou, puis Heathcote, Storesletten et Violante (2017). Le curseur « Progressivité » est τ. Valeur estimée pour les États-Unis : 0,181 ✓. Départ du jeu : 0,15.
+
+**Réponse aux impôts.** Élasticité de la base imposable de 0,2 au taux net marginal, dans l'ordre de grandeur de Saez, Slemrod et Giertz (2012). S'y ajoutent une élasticité de participation de 0,1 et la migration.
+
+**Consommation.** Moitié revenu courant, moitié revenu permanent lissé (Friedman, 1957), avec des propensions de 0,98 à 0,80 selon le groupe et un minimum alimentaire. La TVA a un taux réduit de 40 % sur l'alimentation.
+
+**Impôt sur les sociétés.** L'assiette fuit quand le taux dépasse la moyenne des voisins (0,8 par point d'écart). Je n'ai pas pu recouper cette valeur en ligne.
+
+**Assurance maladie.** Les soins coûtent 11,5 % du PIB, dont 78 % payés par le public au départ du jeu : ce sont les chiffres français de 2023 (Drees) ✓. Un enfant compte pour 0,5, un adulte pour 0,75, un retraité pour 2,6. Ces trois poids sont des réglages : je n'ai trouvé qu'un rapport de 2,7 entre les plus de 80 ans et les quinquagénaires.
+
+**Entretien du patrimoine public.** Rues et bâtiments s'usent de 4,5 % de leur valeur par an, l'ordre de grandeur du FMI pour les pays riches en 2015 ✓. Chaque construction pèse donc aussi sur les budgets futurs.
+
+**Distribution.** Le Gini, le taux de pauvreté (60 % du médian), les déciles et la courbe de Lorenz sont calculés chaque mois sur une population de ménages types.
+
+**Étude d'impact et courbe de Laffer.** Le jeu simule l'économie deux fois, avec et sans la réforme, sans aléa. Il compare les six derniers mois de l'horizon choisi. La recette totale culmine à des taux plus bas que dans un grand pays fermé, car les habitants et les capitaux peuvent partir chez les voisins.
+
+## 4. Commerce, tourisme, voisins
+
+**Demande.** Biens différenciés selon l'origine (Armington, 1969). Élasticités : 4 pour l'agriculture et l'industrie, 2,6 pour les bureaux, 2 pour le tourisme, 1,6 pour le commerce.
+
+**Gravité.** Le poids de chaque voisin est PIB / distance^1,1 (Tinbergen ; Anderson et van Wincoop, 2003). Port, gare et aéroport réduisent le coût de transport.
+
+**Droits de douane.** Ils protègent un secteur, renchérissent les intrants, réduisent les exportations (réciprocité) et provoquent des représailles au-delà de 18 %, selon le caractère du voisin.
+
+**Tourisme.** Les nuitées dépendent de l'attractivité, des prix (élasticité −1,5), de l'accès, de la saison, de la pollution et de la saturation (Butler, 1980).
+
+### Les cités rivales
+
+Chaque voisine a son PIB, sa population, son chômage, son bien-être, ses impôts et un but. Elle subit la conjoncture mondiale et la sienne, et peut entrer en crise.
+
+**Leurs coups.** Tous les 5 à 14 mois au niveau Exigeant (12 à 30 en Promenade, 4 à 9 en Impitoyable), chacune compare neuf initiatives (baisse d'impôt, campagne touristique, chasse aux talents, aides à l'exportation, grands travaux, droits de douane, pacte avec une autre, embellissement, débauchage d'entreprise). L'attrait de chacune dépend de sa situation et de la vôtre. Elle choisit au hasard, avec une probabilité proportionnelle au carré de cet attrait.
+
+- **Concurrence fiscale** : une rivale rattrape 40 % de l'écart avec le taux moyen des autres, lentement. Devereux, Lockwood et Redoano (2008) montrent que les pays réagissent bien aux taux de leurs concurrents ✓. La valeur de 40 % est un réglage.
+- **Protection** : elle taxe vos produits quand vos ventes pèsent trop dans son PIB. Trefler (1993) observe que la protection monte avec la pénétration des importations ✓.
+- **Chômage** : loi d'Okun, coefficient 0,75.
+
+**Le classement** est construit comme l'indice de développement humain : la moyenne géométrique de trois notes sur 100. Richesse (logarithme du PIB par habitant, entre 12 et 100 kƒ), emploi (de 27 % à 3 % de chômage) et bien-être.
+
+## 5. Ville, logement, migrations
+
+- **Valeur foncière** : accessibilité à l'emploi (Hansen, 1959), agréments, services, bord de mer, pollution. Elle détermine la taille des bâtiments.
+- **Loyers** : ils montent quand l'occupation dépasse 95 %. La construction suit un q de l'immobilier (loyer actualisé sur coût).
+- **Encadrement des loyers** : il soulage les locataires et freine l'offre.
+- **Migrations** : chaque groupe compare revenu espéré, services et agréments avec l'extérieur (Harris et Todaro, 1970 ; Roback, 1982 ; Tiebout, 1956), dans la limite des logements vacants.
+- **Pollution** : émissions des secteurs, trafic, centrales. Elle baisse avec la taxe carbone, les normes, les transports et les arbres.
+
+## 6. Dette, prêts et défaut
+
+**Prime de risque** = 0,6 point
++ 1,2 % × dette/PIB + 5 % × (dette/PIB − 0,7)^1,6
++ 0,22 × déficit récent au-delà de 2 %
++ historique (défauts passés, réputation de payeur)
++ 3 points en cas d'arriérés.
+
+**Prêt d'une cité voisine.** Le taux ajoute à ces éléments les relations avec le prêteur, la durée, la concentration de ses prêts chez vous et vos contentieux passés avec lui. Chaque offre affiche le détail. Un voisin refuse si les relations tombent sous 30/100, s'il se souvient d'un défaut ou si le taux dépasserait 16 %.
+
+**Défaut.** Vous choisissez la part effacée. Conséquences, toutes croissantes avec cette part :
+
+- exclusion du crédit de 12 à plus de 70 mois ;
+- sanctions commerciales et droits de douane relevés par le créancier ;
+- relations dégradées avec toutes les cités ;
+- confiance des entreprises en baisse, donc moins d'investissement ;
+- épargnants locaux ruinés si vous répudiez la dette de marché, car ils en détiennent la moitié.
+
+Le principe suit Eaton et Gersovitz (1981) et Arellano (2008). La gradation selon la perte infligée suit Cruces et Trebesch (2013), qui associent des pertes plus fortes à des primes plus élevées et à une exclusion plus longue ✓. Les coefficients sont des choix de jeu.
+
+Si la trésorerie est vide et le crédit fermé, salaires et pensions sont versés en retard. Une situation prolongée mène à la mise sous tutelle.
+
+### Niveaux de difficulté
+
+Les équations sont les mêmes partout. Seules les conditions changent.
+
+| | Promenade | Équilibre | Exigeant | Impitoyable |
+|---|---|---|---|---|
+| Caisse de départ | 9,0 Mƒ | 7,0 Mƒ | 5,0 Mƒ | 3,2 Mƒ |
+| Dette héritée (% du PIB) | 0 | 0 | 15 | 40 |
+| Ampleur des chocs | 0,6 | 0,85 | 1,15 | 1,6 |
+| Activité des rivales | 0,5 | 0,8 | 1,1 | 1,6 |
+| Dotation reçue | 1,6 | 1,2 | 1 | 0,6 |
+| Prime demandée par les prêteurs | 0 | 0 | +0,2 pt | +0,8 pt |
+
+Parties simulées de 20 ans, 3 ou 4 par case, avec trois maires automatiques. Tous construisent selon la demande. Ce tableau date de la version précédente, avant l'agenda, les âges et l'indexation des travaux. Les mesures à jour sont en section 13.
+
+| | Équilibre | Exigeant | Impitoyable |
+|---|---|---|---|
+| **Ne touche à aucun réglage** : habitants | 4 000 à 6 000 | 3 000 à 4 200 | 3 300 à 3 900 |
+| dette la plus haute | 1 à 5 % | 14 à 16 % | 39 à 43 % |
+| **Réforme avec prudence** : habitants | 2 400 à 4 000 | 2 800 à 3 700 | 2 100 à 3 200 |
+| élections perdues par partie | 0 | 0 à 2 | 0 à 2 |
+| **Cherche à plaire** : habitants | 1 200 à 2 800 | 1 200 à 2 200 | 1 200 à 2 600 |
+| dette la plus haute | 27 à 52 % | 35 à 38 % | 39 à 47 % |
+
+Plaire à court terme rend populaire, endette et empêche la cité de grandir. Aucune de ces parties n'a fini sous tutelle : la difficulté se paie en croissance, en dette et en élections, plus rarement en faillite. Ces maires sont des programmes, et ces chiffres ne disent pas ce que vivra une personne qui joue.
+
+## 7. Politique
+
+- La **Charte des cantons** entre en vigueur au troisième âge, « La Cité », avec au moins deux cantons rattachés. Ce second canton est un objectif obligatoire pour y accéder. Il y a huit cantons.
+- **Vote au Conseil** : chaque représentant vote oui avec une probabilité logistique de ses idées, de l'effet attendu sur les groupes de son canton, de sa loyauté, de votre popularité, de la rue et des accords conclus. En cas d'égalité, la mairie l'emporte.
+- **Passage en force** : possible une fois par an. Il coûte de la satisfaction et de la loyauté, et relance les mouvements en cours.
+- **Élection municipale** tous les quatre ans : satisfaction moyenne, campagne et aléa (vote probabiliste, Lindbeck et Weibull, 1987). En cas de défaite, vous formez une coalition ou vous quittez la mairie.
+- **Satisfaction** : une perte de pouvoir d'achat pèse deux fois plus qu'un gain (Kahneman et Tversky, 1979).
+
+## 8. Fêtes et jours fériés
+
+Le calendrier reprend les onze jours fériés légaux français, avec le vrai calcul de Pâques. Seul le 1er mai est obligatoirement chômé. Chaque jour chômé retire environ 0,08 point de PIB annuel, au milieu des estimations de l'Insee (0,07 à 0,09 pour un jour ouvré de plus). Il apporte du tourisme et de la satisfaction. Le lundi de Pentecôte peut devenir une journée de solidarité.
+
+## 9. Manifestations
+
+### 9.1 Du mécontentement à la rue
+
+La colère naît d'une **perte** (réforme, coupe budgétaire) ou d'une situation durablement mauvaise. Quand elle est assez forte, le jeu tire 3 000 personnes fictives. Leur envie d'agir combine :
+
+    envie = 0,28 · injustice + 0,28 · efficacité + 0,21 · identité
+    injustice += 0,26 · identité        efficacité += 0,19 · identité
+
+Ces cinq coefficients sont ceux du modèle SIMCA, estimés par méta-analyse par van Zomeren, Postmes et Spears (2008, figure 2) ✓.
+
+Une personne ne manifeste que si elle est au courant de l'appel, si son envie dépasse les coûts (temps, pluie, crainte de la police) et si assez de monde y va déjà : c'est le modèle à seuils de Granovetter (1978) ✓. Le risque perçu diminue quand la foule grossit (Epstein, 2002) ✓.
+
+Le panneau affiche l'entonnoir approuver → recevoir l'appel → vouloir y aller → être dans la rue, d'après Klandermans et Oegema (1987).
+
+### 9.2 Calibration sur des données réelles
+
+Moyenne de 40 mouvements simulés par essai :
+
+| | Jeu, police classique (3 essais) | France 2023 | France 2010 |
+|---|---|---|---|
+| Pic, % de la population | 1,89 à 2,00 | 1,88 | 1,90 |
+| Cumul des journées, % | 13,6 à 14,1 | 15,5 | 12,8 |
+| Érosion par journée (pente du log) | −0,07 à −0,09 | −0,07 | −0,21 |
+| Rebond après passage en force | × 2,3 | × 2,27 (480 000 puis 1 089 000) | |
+| Nombre de journées | 17 à 18 | 14 | 10 |
+
+Les mouvements du jeu durent donc un peu plus longtemps que les vrais. Le premier jour est aussi plus faible (1,1 à 1,2 % contre 1,65 % en 2023).
+
+Les deux comptages affichés (police et organisateurs) utilisent le rapport médian de 2,84 mesuré en 2023 entre la CGT et le ministère de l'Intérieur. Dans une petite cité, les arrondis l'éloignent un peu de cette valeur.
+
+### 9.3 Police et foule
+
+Selon le modèle d'identité sociale élaboré (Reicher, Stott, Drury), une foule n'est pas irrationnelle. Une intervention jugée indiscriminée unit des gens qui ne l'étaient pas. Les trois doctrines traduisent cette idée :
+
+| Doctrine | Heurts par journée | Nombre de journées |
+|---|---|---|
+| Désescalade | 0,1 % | 19 |
+| Encadrement classique | 1,1 à 1,7 % | 17 à 18 |
+| Fermeté | 5,1 % | 23 |
+
+L'ordre de grandeur réel de 5 % de manifestations avec violences (Favre et Fillieule, 1994) porte sur l'ensemble des manifestations françaises.
+
+### 9.4 Le cortège à l'écran
+
+La vitesse de marche suit la relation vitesse-densité de Weidmann (1,34 m/s à vide, arrêt à 5,4 personnes par m²). Une majorité de marcheurs avancent en petits groupes (Moussaïd et al., 2010 : 55 à 70 %) ✓. Aucune panique n'est simulée : les études de cas montrent surtout de l'entraide (Drury, Cocking et Reicher, 2009, 21 survivants) ✓.
+
+## 10. Mécanismes lents
+
+Ces mécanismes agissent sur des mois ou des années. Les coefficients sans mention sont des réglages de jeu.
+
+**Confiance.** Une jauge de 0 à 100. Sa cible dépend de la satisfaction, des inégalités (−70 × Gini au-delà de 0,27), de la sécurité, des écoles, de la parole tenue et du partage du pouvoir. Elle agit sur la productivité (±2 %), le respect des consignes sanitaires et la satisfaction. L'idée vient d'Algan et Cahuc (2010), dont l'ampleur chiffrée n'a pas été recoupée.
+
+**Prix des travaux.** Indice = √(salaires × prix), rapporté à la fondation. Il s'applique aux bâtiments, aux rues, aux plantations, aux rattachements, à l'entretien et à la dotation. Le bâtiment gagne peu en productivité, donc son prix suit les salaires (Baumol, 1967). Goolsbee et Syverson (2023) mesurent aux États-Unis une valeur ajoutée par travailleur du bâtiment inférieure d'environ 40 % en 2020 à celle de 1970 ✓.
+
+**Cagnotte.** À partir de 2 500 habitants et de la cinquième année, une réserve au-delà de cinq mois de dépenses est prélevée de 5 % par mois et fait baisser la satisfaction. Le principe suit le fonds français de péréquation, le FPIC, créé en 2012 et doté d'un milliard d'euros par an ✓. Le seuil et le taux sont des réglages de jeu.
+
+**Immobilier.** Le prix suit le loyer et le taux d'intérêt, plus l'espoir de revente. Plus l'apport exigé est faible, plus l'espoir pèse, et le marché part en vagues (Glaeser et Nathanson, 2017 ✓). Une bulle à crédit laisse une récession plus longue (Jordà, Schularick et Taylor, 2015 ✓). Après un krach, les prêteurs restent prudents : ce souvenir s'efface de moitié en cinq ans.
+
+**Épidémie.** Modèle SIR au jour le jour, R₀ de 2,6, durée d'infection de 8 jours. Les gens se protègent d'eux-mêmes. Les mesures creusent la récession et sauvent des vies (Eichenbaum, Rebelo et Trabandt, 2021 ✓). Le respect des consignes suit la confiance (Bargain et Aminjonov, 2020 ✓). Un vaccin arrive après 110 à 190 jours selon la recherche.
+
+**Canicule.** −2 % de production d'usine par degré (Somanathan et al., 2021 ✓). 30 % de couvert arboré : −0,4 °C et un tiers des décès évités (Iungman et al., 2023 ✓). L'effet s'accentue au-delà de 40 % (Ziter et al., 2019 ✓).
+
+**Robots.** Productivité en hausse, salaires des moins qualifiés freinés et emplois déplacés (Acemoglu et Restrepo, 2020 ✓). Le joueur choisit de laisser faire, de former ou de taxer.
+
+**Mer commune.** Cinq flottes, une seule ressource. Sans entente, chacun pêche trop (Levhari et Mirman, 1980 ✓). Le pacte tient tant que les relations sont bonnes.
+
+**Ségrégation et ascenseur social.** L'indice compare la répartition des ménages modestes et aisés par quartier. Le lien entre revenus des parents et des enfants monte avec les inégalités (Corak, 2013 ✓) et avec la ségrégation, dans l'esprit de Chetty et Hendren ✓.
+
+**Circulation.** Une route neuve se remplit : la circulation suit presque un pour un les voies construites (Duranton et Turner, 2011 ✓). Le jeu retient une élasticité de 0,7. Le péage urbain réduit le trafic d'au plus 22 %. L'opinion lui est d'abord hostile, puis se retourne, comme à Stockholm (Eliasson, 2009 ✓).
+
+**Fraude.** Les revenus déclarés par un tiers échappent peu à l'impôt, les autres davantage (Kleven et al., 2011 ✓).
+
+## 11. Progression
+
+**Âges.** Le Bourg, La Ville, La Cité, La Métropole, puis l'âge de l'héritage. Chacun demande une partie de ses objectifs (3 sur 5, 4 sur 6, 5 sur 7, 5 sur 7), ouvre des panneaux et des réglages, et propose une vocation définitive avec son prix.
+
+**Filières.** Une cité se diversifie vers ce qui ressemble à ce qu'elle sait déjà faire (Hidalgo, Klinger, Barabási et Hausmann, 2007 ✓). La carte des métiers et ses proximités sont inventées pour le jeu.
+
+**Laboratoire.** Le Cabinet calcule avec ce qu'il croit. À la fondation, chaque cité tire ses vraies valeurs dans la fourchette des études. Une expérience donne une mesure bruitée et la croyance se met à jour (règle de Bayes). Un an après chaque réforme, un bilan compare la prévision à l'effet réel.
+
+| Valeur inconnue | Moyenne | Écart-type | Référence |
+|---|---|---|---|
+| Réaction des revenus à l'impôt | 0,20 | 0,09 | Saez, Slemrod et Giertz (2012), fourchette non relue |
+| Attrait du travail face aux aides | 0,10 | 0,05 | Baily (1978), Chetty (2006), de mémoire |
+| Pouvoir des employeurs | 0,10 | 0,045 | Manning (2003), Sokolova et Sorensen (2021) |
+| Fuite du capital | 0,35 | 0,16 | De Mooij et Ederveen (2003), réduite pour le jeu |
+| Sensibilité des visiteurs aux prix | 1,5 | 0,35 | Peng et al. (2015), valeurs non recoupées |
+| Rendement des équipements | 0,12 | 0,035 | Bom et Ligthart (2014) ✓ |
+
+**Grands projets.** Dépassements moyens par type : rail 45 %, ponts et tunnels 34 %, routes 20 % (Flyvbjerg ✓). Une étude de projets comparables et un audit réduisent la surprise. Le joueur choisit le marché, la provision, puis comment réagir au dépassement.
+
+**Promesses.** Tenue : +2,5 de confiance. Rompue : −5. Les bilans pèsent au scrutin. Thomson et al. (2017) montrent que les promesses de campagne sont plus souvent tenues qu'on ne le croit ✓.
+
+## 12. Agenda, discours, écarts de conduite
+
+**Agenda.** Trois créneaux de quatre heures. Une décision se règle tout de suite si la mairie est libre, sinon au prochain créneau. Construire et planter ne coûtent pas de temps. Les parapheurs prennent de zéro à huit demi-journées par semaine selon l'âge et le niveau. Les adjoints reprennent une part du travail, moins bien.
+
+L'énergie va de 0 à 100. Tous ces chiffres sont des réglages de jeu.
+
+| | Effet |
+|---|---|
+| Heure de jour | −1,35 |
+| Heure du soir | −2,2 |
+| Heure de parapheurs | −1,05 |
+| Jour chômé travaillé | coût × 1,7 |
+| Nuit | +8,2 |
+| Jour chômé vraiment libre | +14 |
+| Sous 10 | malaise, deux jours d'arrêt |
+
+**Discours.** Dix-huit cérémonies. Un discours a cinq temps, puis des questions. L'effet d'une phrase dépend de la situation : vanter ses résultats quand le chômage est fort se paie. L'effet total sur un groupe est plafonné à ±2,8 points et disparaît en trois ou quatre mois. Les travaux sur la parole politique trouvent des effets faibles et brefs (Edwards, 2003 ✓). Antonakis et al. (2022 ✓) trouvent des effets du style charismatique dans des expériences. Ce qui dure, ce sont les promesses et les mensonges.
+
+**Mentir ou enjoliver.** Le joueur voit le vrai chiffre avant de choisir. Être cru dépend du crédit de la mairie, de l'humeur et de ce que la personne vit elle-même. Ensuite, chaque mois, le risque d'être découvert vaut 7,2 % pour un mensonge et 2,1 % pour un embellissement, davantage si la presse était là. Si la réalité rejoint le chiffre annoncé, le risque disparaît. Barrera et al. (2020 ✓) et Nyhan et al. (2019 ✓) montrent que la correction rétablit les faits sans beaucoup changer le vote. Les coefficients restent des réglages.
+
+**Se soulager dehors, frapper.** Sans témoin, se soulager n'a pas d'effet. Un coup laisse toujours une plainte. Les suites sont la presse, une interpellation, une plainte à traiter, la loyauté du Conseil et la campagne. Basinger (2013 ✓) montre que les scandales pèsent sur la réélection. Les points retenus ici sont des réglages. Le jeu ne permet pas de frapper un enfant.
+
+## 13. Rythme mesuré
+
+Quarante-huit parties simulées de 16 ans, douze par niveau, avec une mairie automatique qui construit selon la demande, vote des lois et honore ses rendez-vous. Année médiane d'arrivée à chaque âge :
+
+| | Promenade | Équilibre | Exigeant | Impitoyable |
+|---|---|---|---|---|
+| La Ville | 1,3 | 1,3 | 1,4 | 1,3 |
+| La Cité | 3,0 | 5,1 | 4,7 | 6,2 |
+| La Métropole | 9,1 | 10,4 | 9,3 | 11,6 |
+| Habitants à l'an 16 | 1 300 à 3 100 | 1 300 à 3 100 | 700 à 2 900 | 700 à 2 600 |
+| Dette la plus haute (% du PIB) | 8 à 26 | 7 à 27 | 15 à 30 | 35 à 59 |
+
+Deux parties sur 48 n'ont pas atteint La Métropole. Une seconde mairie automatique, qui mène aussi une politique écologique, atteint le dernier âge entre l'an 14 et l'an 18 dans quatre parties sur six. Ces programmes jouent sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
+
+## 14. Limites connues
+
+- Un seul modèle de ménage par groupe : pas d'âge fin, de patrimoine hétérogène ni d'anticipations rationnelles.
+- Pas de politique monétaire : la cité subit le taux de l'union.
+- Les rivales sont décrites par quelques grandeurs, sans budget détaillé ni élections. Elles réagissent, mais ne planifient pas.
+- L'étude d'impact suppose la carte presque fixe à court terme et ne prévoit ni la rue ni les événements.
+- Les baisses de services publics agissent surtout sur la satisfaction et l'attractivité. Leur effet sur la productivité est lent.
+- Les coefficients de satisfaction, de confiance et de défaut sont des réglages de jeu, sans source empirique.
+- Les données de manifestation sont françaises et ne couvrent que trois grands mouvements.
+
+## 15. Vérifier soi-même
+
+    node tests/econ.test.js
+    node tests/systemes.test.js
+
+La première suite contrôle 33 propriétés : concordance des PIB par la production et la dépense, équilibre des comptes, tous les curseurs à leurs extrêmes, signes attendus des réformes, courbe de Laffer, prêts, défaut, sauvegarde, calendrier, calcul au jour le jour, niveaux, rivales, dossiers.
+
+La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, adjoints, sauvegarde en plein rendez-vous, même résultat à toutes les vitesses, dix-huit cérémonies, promesses, mensonges, mécanismes lents, prix des travaux, cagnotte, et quatre parties automatiques de douze ans.
+
+## 16. Sources consultées en ligne
+
+**Manifestations et grèves**
+
+- [Mouvement social contre la réforme des retraites en France de 2023](https://fr.wikipedia.org/wiki/Mouvement_social_contre_la_r%C3%A9forme_des_retraites_en_France_de_2023) et celui de [2010](https://fr.wikipedia.org/wiki/Mouvement_social_contre_la_r%C3%A9forme_des_retraites_en_France_de_2010), comptages Intérieur et CGT
+- Gilets jaunes : chiffres de l'Intérieur cités par Slate, Europe 1, Public Sénat et Hespress. Les actes sans chiffre retrouvé sont omis
+- Journées de grève pour 1 000 salariés : Dares et Insee, 2015 à 2024
+- [Fillieule, sur les manifestations en France](https://france.attac.org/IMG/pdf/fillieule-possibles.pdf) (cite Favre et Fillieule, 1994)
+
+**Psychologie et foules**
+
+- van Zomeren, Postmes et Spears (2008), méta-analyse SIMCA, Vrije Universiteit Amsterdam
+- [Klandermans, étapes de la mobilisation](https://research.vu.nl/files/1843998/149794.pdf)
+- [Epstein (2002), Modeling civil violence](https://pmc.ncbi.nlm.nih.gov/articles/PMC128592)
+- [Moussaïd et al. (2010), marcher en groupe](https://pmc.ncbi.nlm.nih.gov/articles/PMC2839952)
+- [Helbing et Johansson (2007), dynamique des foules denses](https://arxiv.org/pdf/physics/0701203v1)
+- [Drury, Cocking et Reicher (2009), résumé de la BPS](https://digest.bps.org.uk/2009/08/26/emergencies-inspire-crowd-cooperation-not-panic/)
+
+**Économie**
+
+- [Combes, Duranton et Gobillon, chapitre NBER](https://nber.org/system/files/chapters/c7978/c7978.pdf) et [Banque de France, WP 939](https://www.banque-france.fr/system/files/2024-01/WP939.pdf)
+- [Bom et Ligthart (2014)](https://econpapers.repec.org/RePEc:bla:jecsur:v:28:y:2014:i:5:p:889-916)
+- [Heathcote, Storesletten et Violante](https://www.nber.org/papers/w19899.pdf)
+- [Saez, Slemrod et Giertz (2012)](https://nber.org/papers/w15012) : la fourchette d'élasticité n'a pas été relue dans le texte
+- [Cruces et Trebesch (2013)](https://econpapers.repec.org/RePEc:aea:aejmac:v:5:y:2013:i:3:p:85-117)
+- [Discussion de l'élasticité de Katz et Murphy, NBER 24069](https://www.nber.org/papers/w24069.pdf)
+- [De Mooij et Ederveen, fiscalité et investissement étranger](https://www.cesifo.org/DocDL/cesifo_wp588.pdf)
+- [Devereux, Lockwood et Redoano (2008), concurrence fiscale](https://econpapers.repec.org/RePEc:eee:pubeco:v:92:y:2008:i:5-6:p:1210-1235) et [version de travail](https://wrap.warwick.ac.uk/1548/)
+- [Trefler (1993), protection et importations](https://ideas.repec.org/a/ucp/jpolec/v101y1993i1p138-60.html), résumé seulement
+- [FMI, base sur le capital public](https://www.imf.org/external/np/fad/publicinvestment/data/info122216.pdf), taux d'usure
+- [Drees, dépense de santé 2023](https://drees.solidarites-sante.gouv.fr/sites/default/files/2025-02/CNS24%20-%20Fiche%2020%20-%20La%20d%C3%A9pense%20courante%20de%20sant%C3%A9%20au%20sens%20international%20et%20son%20financement.pdf)
+- [Jours fériés légaux, service-public](https://www.service-public.gouv.fr/particuliers/vosdroits/F2405)
+- [Goolsbee et Syverson (2023), productivité du bâtiment](https://www.nber.org/papers/w30845)
+- [Péréquation horizontale et FPIC, ministère des Collectivités locales](https://www.collectivites-locales.gouv.fr/gerer-les-finances-publiques-locales/execution-des-recettes-et-des-depenses-locales/recettes-locales/perequation/perequation-horizontale)
+- [Kleven et al. (2011), fraude et déclaration par un tiers](https://www.nber.org/papers/w15769)
+- [Acemoglu et Restrepo (2020), robots et emploi](https://www.nber.org/papers/w23285.pdf)
+- [Hidalgo et al. (2007), espace des produits](https://arxiv.org/abs/0708.2090)
+- [Corak (2013), inégalités et mobilité](https://docs.iza.org/dp7520.pdf) et [Chetty et Hendren](https://www.nber.org/papers/w23001)
+- [Algan et Cahuc (2010), confiance et croissance](https://ideas.repec.org/p/hal/spmain/hal-03384693.html)
+- [Sokolova et Sorensen (2021), monopsone](https://docs.iza.org/dp11966.pdf)
+
+**Ville, logement, environnement**
+
+- [Duranton et Turner (2011), circulation induite](https://www.nber.org/papers/w15376.pdf)
+- [Eliasson (2009), péage de Stockholm](https://econpapers.repec.org/RePEc:eee:transa:v:43:y:2009:i:3:p:240-250)
+- [Flyvbjerg, dépassements des grands projets](https://arxiv.org/pdf/1303.7400)
+- [Glaeser et Nathanson, dynamique des prix immobiliers](https://www.nber.org/papers/w21037) et [Jordà, Schularick et Taylor (2015), bulles à crédit](https://www.nber.org/papers/w21486)
+- [Iungman et al. (2023), arbres et chaleur](https://researchonline.lshtm.ac.uk/4668939), [Ziter et al. (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6936521/), [Somanathan et al. (2021)](https://www.journals.uchicago.edu/doi/10.1086/713733)
+- [Levhari et Mirman (1980), pêche partagée](https://econpapers.repec.org/RePEc:rje:bellje:v:11:y:1980:i:spring:p:322-334)
+- [Eichenbaum, Rebelo et Trabandt (2021), épidémie et économie](https://www.nber.org/papers/w26882.pdf) et [Bargain et Aminjonov (2020), confiance et consignes](https://pmc.ncbi.nlm.nih.gov/articles/PMC7598751)
+
+**Parole politique, promesses, scandales**
+
+- [Edwards (2003), présenté par le Pew Research Center](https://www.pewresearch.org/short-reads/2013/09/10/can-presidential-speeches-change-minds-the-evidence-suggest-not/markdown)
+- [Antonakis et al. (2022), charisme et effort](https://econpapers.repec.org/RePEc:inm:ormnsc:v:68:y:2022:i:9:p:6355-6381)
+- [Thomson et al. (2017), promesses tenues](https://ideas.repec.org/a/wly/amposc/v61y2017i3p527-542.html)
+- [Barrera et al. (2020), faits et contre-vérités](https://www.doi.org/10.1016/j.jpubeco.2019.104123) et [Nyhan et al. (2019)](https://link.springer.com/10.1007/s11109-019-09528-x)
+- [Basinger (2013), scandales au Congrès](https://blogs.lse.ac.uk/usappblog/2013/09/25/congress-scandal)
