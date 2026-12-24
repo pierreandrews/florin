@@ -7,11 +7,21 @@
    ========================================================================== */
 (function (root) {
 'use strict';
-const D = root.Data || require('./data.js'), E = root.Econ || require('./econ.js');
+const D = root.Data || require('./data.js'), E = root.Econ || require('./econ.js'), F = root.Pret || require('./pret.js');
 const n = (x, d) => x.toFixed(d || 0).replace('.', ','), pc = (x, d) => n(x * 100, d == null ? 1 : d) + ' %';
+const kf = x => n(x) + ' kƒ', prets = S => !!(S.prog && (S.prog.libre || S.prog.ouv && S.prog.ouv.dette)), fond = S => F.of(S);
 const isM = S => S.econ.partners.reduce((a, j) => a + j.is, 0) / S.econ.partners.length;
 
 D.LEX = [
+  { id: 'capital', n: 'Capital et intérêts', c: S => fond(S) && fond(S).ouv && fond(S).ech && F.pret(S) && !(F.pret(S).pause > 0),
+    t: "Une mensualité paie deux choses. Les intérêts d'abord : le loyer de l'argent, compté sur ce qui reste dû. Le reste rend le capital. Comme la dette fond, les intérêts fondent aussi, et la même mensualité rembourse de plus en plus vite.",
+    ici: S => { const q = fond(S), m = F.mens(S); return q && F.pret(S) ? 'Ce mois-ci : ' + kf(m.a) + ' de capital et ' + kf(m.c) + ' d\'intérêts. Depuis le début, l\'attente vous a coûté ' + kf(q.int) + '.' : q ? 'Votre emprunt de fondation vous aura coûté ' + kf(q.int) + ' d\'intérêts.' : 'Une dette de 1 000 kƒ à 6 % coûte 5 kƒ d\'intérêts le premier mois.'; }, s: 'Annuité constante, calcul financier classique' },
+  { id: 'regleor', n: 'Emprunter pour ce qui dure', c: S => fond(S) && fond(S).tire > 600 && S.t > fond(S).t0 + 5,
+    t: "Une école sert trente ans : il est juste que ceux qui l'utiliseront la paient aussi, par l'emprunt. Un salaire, lui, est consommé dans le mois. L'emprunter, c'est laisser la note aux suivants. En France, une commune peut emprunter pour investir, jamais pour boucler ses dépenses courantes ni pour rendre un autre emprunt.",
+    ici: S => { const q = fond(S); return q ? 'La Caisse a payé ' + kf(q.po.bat + q.po.route + q.po.zone) + ' de rues, de terrains et de bâtiments' + (q.po.sec > 1 ? ', et ' + kf(q.po.sec) + ' d\'urgence quand la caisse était vide.' : ', et pas un kƒ de dépenses courantes.') : 'Avant d\'emprunter, demandez-vous si la dépense servira encore quand le prêt sera rendu.'; }, s: 'Musgrave, 1959 ; Code général des collectivités territoriales, art. L1612-4' },
+  { id: 'foncier', n: 'La rue qui paie la rue', c: S => fond(S) && fond(S).vl.length > 24,
+    t: "Un pré ne vaut presque rien. Le même pré, avec une rue, une école et des voisins, vaut cher. Cette hausse vient de ce que la ville a bâti. En vendant les terrains équipés, elle récupère une partie de ce qu'elle a dépensé.",
+    ici: S => { const q = fond(S); return q ? 'Les terrains vendus ont rapporté ' + kf(q.vente) + ', pour ' + kf(q.po.route + q.po.zone) + ' empruntés en rues et en terrains.' : 'Regardez la vue « Valeur des terrains » : elle monte près des rues, des écoles et des jardins.'; }, s: 'Arnott & Stiglitz, 1979' },
   { id: 'demande', n: 'Quand les clients manquent', c: (S, o) => o.regime === 'keynesien' && o.u > .10,
     t: "Les entreprises pourraient produire plus, mais personne n'achète. Elles gèlent les embauches, les chômeurs dépensent moins, et la demande recule encore. C'est le moment où dépenser aide : grands travaux, prestations, baisse de TVA.",
     ici: (S, o) => 'Chômage : ' + pc(o.u) + '. ' + pc(o.regShare.keynesien, 0) + ' des emplois sont dans des entreprises qui manquent de commandes.', s: 'Malinvaud, 1977 ; Barro & Grossman, 1971' },
@@ -27,7 +37,7 @@ D.LEX = [
   { id: 'smic', n: 'Le salaire minimum, jusqu\'où ?', c: S => S.P.smic > .64,
     t: "Un employeur qui a peu de concurrents paie un peu moins que ce que rapporte le salarié. Un salaire minimum modéré corrige cela sans casser d'emplois. Au-delà, ce sont les moins qualifiés qui restent à la porte.",
     ici: (S, o) => 'Le vôtre vaut ' + pc(S.P.smic, 0) + ' du salaire médian. Chômage des moins qualifiés : ' + pc(o.uq[0]) + '.', s: 'Card & Krueger, 1994 ; Manning, 2003' },
-  { id: 'dette', n: 'Pourquoi votre taux monte', c: (S, o) => o.debtR > .30 || S.econ.loans.length > 0,
+  { id: 'dette', n: 'Pourquoi votre taux monte', c: (S, o) => prets(S) && (o.debtR > .30 || S.econ.loans.length > 0),
     t: "Un prêteur se demande une chose : serez-vous encore capable de payer ? Plus la dette et le déficit sont élevés, plus il demande cher pour le risque. Un ancien défaut se paie pendant des années.",
     ici: (S, o) => 'Dette : ' + pc(o.debtR, 0) + ' du PIB. Vous empruntez à ' + pc(o.rate) + '.', s: 'Reinhart, Rogoff & Savastano, 2003 ; Cruces & Trebesch, 2013' },
   { id: 'agglo', n: 'L\'avantage des grandes villes', c: S => S.pop > 1500,

@@ -681,7 +681,7 @@ E.monthEnd = function (s) {
   for (const j of s.partners) j.sanction = Math.max(0, Math.round(j.sanction || 0)); for (const l of s.loans) l.pause = Math.max(0, Math.round(l.pause || 0));
 };
 /* Prêts soldés */
-E.settle = function (s, o) { s.loans = s.loans.filter(l => { if (l.left > .5) return true; s.credit.score = Math.min(100, s.credit.score + 4); const j = s.partners.find(x => x.id === l.id); if (j) j.rel = Math.min(100, j.rel + 4); (o.repaid = o.repaid || []).push(l.id); return false; }); };
+E.settle = function (s, o) { s.loans = s.loans.filter(l => { if (l.left > .5) return true; if (l.id === 'caisse') return false; s.credit.score = Math.min(100, s.credit.score + 4); const j = s.partners.find(x => x.id === l.id); if (j) j.rel = Math.min(100, j.rel + 4); (o.repaid = o.repaid || []).push(l.id); return false; }); };
 
 /* ============================================================================
    DETTE SOUVERAINE
@@ -754,7 +754,7 @@ E.defaultOn = function (s, target, cut) {
   return c;
 };
 /* Moratoire négocié : un an de pause, intérêts capitalisés */
-E.moratorium = function (s, n) { const l = s.loans.find(x => x.n === n); if (!l || l.pause > 0) return false; const j = s.partners.find(x => x.id === l.id); if (j.rel < 35) return false; l.pause = 12; l.rate += .005; const i = l.rate / 12, m = Math.max(24, l.years * 12 - (s.t - l.t)); const f = l.left * Math.pow(1 + i, 12); l.pay = f * i / (1 - Math.pow(1 + i, -m)); s.credit.score = Math.max(0, s.credit.score - 5); j.rel -= 5; return true; };
+E.moratorium = function (s, n) { const l = s.loans.find(x => x.n === n); if (!l || l.pause > 0) return false; const j = s.partners.find(x => x.id === l.id); if (!j || j.rel < 35) return false; l.pause = 12; l.rate += .005; const i = l.rate / 12, m = Math.max(24, l.years * 12 - (s.t - l.t)); const f = l.left * Math.pow(1 + i, 12); l.pay = f * i / (1 - Math.pow(1 + i, -m)); s.credit.score = Math.max(0, s.credit.score - 5); j.rel -= 5; return true; };
 
 E.rating = function (s) {
   const x = E.spread(s);

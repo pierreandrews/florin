@@ -1,7 +1,7 @@
 /* ============================================================================
    FLORIN — Visite guidée et conseils au fil du jeu
    Le joueur fait, le jeu regarde : chaque étape se valide par un geste. La visite du début
-   tient en six étapes ; chaque palier (paliers.js) apporte ensuite sa propre leçon.
+   tient en sept étapes ; chaque palier (paliers.js) apporte ensuite sa propre leçon.
    ========================================================================== */
 (function (root) {
 'use strict';
@@ -18,12 +18,13 @@ const ETAPES = [
   { t: 'La première maison', x: 'Près de l\'eau, à l\'orée du bois, au milieu des fleurs : c\'est vous qui choisissez. Ouvrez « Zones », prenez les maisons et cliquez sur la carte. Un chemin se tracera tout seul devant la porte.', s: cat('Zones'), s2: outil(1), ok: S => !S.fond || !!S.fond.ne, b: 'Posez la première maison' },
   { t: 'Un chemin', av: () => { U.pick(null); U.cat(null); }, x: 'Et voilà, le calendrier démarre. Une famille est en route. Prolongez le chemin pour en accueillir d\'autres : ouvrez « Voirie », prenez le chemin et glissez. C\'est la règle d\'or : rien ne se bâtit à plus de deux cases d\'un chemin, ni maison, ni champ, ni usine.', s: cat('Voirie'), s2: outil(1), ok: S => rues(S) >= base.ro + 4, b: 'Tracez quatre cases de chemin' },
   { t: 'Des voisins', av: () => { U.pick(null); U.cat(null); }, x: 'Les familles bâtissent elles-mêmes, à condition qu\'on leur ouvre des terrains. Revenez dans « Zones » et dessinez un rectangle de maisons le long du chemin, dans la partie claire. Une famille vient s\'il y a un toit libre et de quoi manger.', s: cat('Zones'), s2: outil(1), ok: S => compte(S, [1]) >= base.R + 4, b: 'Dessinez au moins quatre cases' },
+  { t: 'D\'où vient cet argent ?', av: () => { U.pick(null); U.cat(null); }, x: S => { const q = root.Pret.of(S); return 'Pas de votre poche : la Caisse de l\'Archipel en a avancé ' + (q && q.part ? 'les trois quarts' : 'une partie') + '. Cette jauge dit ce que vous lui devez. À chaque famille qui s\'installe, elle descend, car la famille achète son terrain. ' + (q ? 'Dès ' + D.MONTHS[Math.floor(q.t0 + q.gr) % 12] + ', vous rendrez le reste, un peu chaque mois.' : ''); }, s: () => document.querySelector('#hud .st[title^="Dette"]') || $('hud'), si: S => !!root.Pret.of(S) },
   { t: 'Le temps passe', av: () => { U.pick(null); U.cat(null); }, x: () => 'Un jour dure ' + U.mn(U.jour()) + ', un mois ' + U.mn(U.jour() * 30) + '. Rien ne presse : construisez, regardez. Si vous attendez quelque chose, accélérez. La barre d\'espace met en pause, et on construit aussi pendant la pause. Quand il y a quelque chose à lire, le temps s\'arrête tout seul, puis repart.', s: () => $('vit'), ok: () => U.speed > 1, b: 'Essayez une vitesse plus élevée' },
   { t: 'La suite viendra en son temps', av: () => U.setSpeed(1), x: S => { const n = Prog.next(S); return 'Pas de champs, pas de mairie, pas d\'impôts : tout cela arrivera avec les habitants.' + (n && n.pop ? ' Prochain palier à ' + n.pop + ' habitants : « ' + n.n + ' ».' : '') + ' À chaque nouveauté, je reviendrai vous la montrer. Ce panneau annonce ce qui vient. Bonne chance !'; }, s: nav('chemin'), fin: 'Au travail' }
 ];
 /* ---------- Une courte leçon à chaque palier ------------------------------------------------------------ */
 const chere = c => S => S.econ.cash < cout(c) * 1.02;
-const ouvre = id => () => { if (U.panel !== id) U.open(id, 0); };
+const ouvre = (id, t) => () => { if (U.panel !== id || t) U.open(id, t || 0); };
 const LECON = T.LECON = {
   champs: [
     { t: 'Des champs', x: 'Une nouvelle barre, A : on réclame de quoi manger. Dans « Zones », prenez l\'agriculture et dessinez quelques cases à deux cases au plus d\'un chemin. La cueillette nourrit vingt-deux personnes. Au-delà, chaque champ en nourrit trois de plus.', s: cat('Zones'), s2: outil(zi('A')), ok: S => compte(S, [zi('A')]) >= base.A + 3, b: 'Dessinez trois cases de champs' }
@@ -84,8 +85,8 @@ const LECON = T.LECON = {
     { t: 'Élargir une rue', av: () => { U.pick(null); U.cat(null); }, x: 'Pour transformer une rue, repassez dessus avec « Avenue fleurie » dans « Voirie ». Inutile de démolir.', s: cat('Voirie') }
   ],
   dette: [
-    { t: 'Emprunter, c\'est promettre', x: 'On peut emprunter au marché ou à une cité voisine. Le taux dépend de vos comptes, de votre passé et de vos relations. Un prêt qui finance une école se rembourse tout seul ; un prêt de confort se paie longtemps.', s: nav('dette'), ok: () => U.panel === 'dette', b: 'Ouvrez « Dette et prêts »' },
-    { t: 'Et si l\'on ne paie pas ?', av: ouvre('dette'), x: 'C\'est possible : restructurer, ou faire défaut. Les prêteurs s\'en souviennent des années, la note tombe et les voisins ferment leur porte. À garder pour les très mauvais jours.', s: () => $('panel') }
+    { t: 'D\'autres prêteurs', x: 'On peut maintenant emprunter au marché ou à une cité voisine. Le taux dépend de vos comptes, de votre passé et de vos relations. Un prêt qui finance une école se rembourse tout seul ; un prêt de confort se paie longtemps.', s: nav('dette'), ok: () => U.panel === 'dette', b: 'Ouvrez « Dette et prêts »' },
+    { t: 'Et si l\'on ne paie pas ?', av: ouvre('dette', 3), x: 'C\'est possible : restructurer, ou faire défaut. Les prêteurs s\'en souviennent des années, la note tombe et les voisins ferment leur porte. À garder pour les très mauvais jours.', s: () => $('panel') }
   ],
   cantons: [
     { t: 'Voir plus grand', x: 'La carte est découpée en cantons, un seul est à vous. En rattacher un autre donne des terres et des habitants, avec leurs attentes. Il en faudra deux pour réunir un jour un Conseil.', s: nav('cantons'), ok: () => U.panel === 'cantons', b: 'Ouvrez « Cantons »' },
@@ -125,7 +126,7 @@ function hide() { if (box) { box.hidden = true; spot.hidden = true; } cur = null
 /* Une suite d'étapes : la visite du début (lec vide) ou la leçon d'un palier. Pendant une leçon, le temps s'arrête. */
 let L = ETAPES, lec = null, vit = 0;
 function etape() {
-  const S = U.S, q = L[i]; if (!q) return fin(true); if (q.av) q.av(); base = { cam: cam(), R: compte(S, [1]), A: compte(S, [zi('A')]), I: compte(S, [zi('I')]), ro: rues(S), C: compte(S, [zi('C')]), B: compte(S, [zi('B')]), H: compte(S, [zi('T')]), e: S.count('ecole'), pl: S.stats.planted, res: nb(S, 'res'), vert: nb(S, 'vert'), sante: nb(S, 'sante'), pov: 0 }; done = 0; S.tuto = Object.assign(S.tuto || {}, { i, l: lec }); const der = i === L.length - 1, nx = () => { i++; etape(); };
+  const S = U.S, q = L[i]; if (!q) return fin(true); if (q.si && !q.si(S)) { i++; return etape(); } if (q.av) q.av(); base = { cam: cam(), R: compte(S, [1]), A: compte(S, [zi('A')]), I: compte(S, [zi('I')]), ro: rues(S), C: compte(S, [zi('C')]), B: compte(S, [zi('B')]), H: compte(S, [zi('T')]), e: S.count('ecole'), pl: S.stats.planted, res: nb(S, 'res'), vert: nb(S, 'vert'), sante: nb(S, 'sante'), pov: 0 }; done = 0; S.tuto = Object.assign(S.tuto || {}, { i, l: lec }); const der = i === L.length - 1, nx = () => { i++; etape(); };
   show(q, [h('small', (lec ? 'Leçon, ' : '') + (i + 1) + ' sur ' + L.length), h('div.sp'), q.ok && q.plus && q.plus(S) ? h('button.lnk', { type: 'button', onclick: nx }, der ? 'Plus tard' : 'Plus tard, la suite') : q.fin || !q.ok && der ? null : h('button.lnk', { type: 'button', onclick: () => fin() }, lec ? 'Passer la leçon' : 'Passer la visite'), q.ok ? h('span.tag.y', { id: 'tuq' }, q.b) : btn(q.fin || (der ? 'Compris' : 'Suivant'), nx, 'sm.pri')]);
 }
 function fin(ok) {
@@ -147,7 +148,8 @@ const CONSEILS = [
   { id: 'pret', c: S => { const a = S.agd.l.find(e => e.k === 'ceremonie' && e.a.cer === 'rencontre'); return a && !a.a.prep && a.H - Agd.now(S) < 72 && a.H - Agd.now(S) > 12; }, s: () => nav('agenda')(), t: 'Vos invités arrivent bientôt', x: 'La rencontre a lieu dans moins de trois jours. Dans « Cités voisines », vous pouvez encore préparer votre discours et relire ce qui plaît à chaque maire.' },
   { id: 'place', c: S => S.econ.out && S.t > .5 && C.sature(S), s: cat('Voirie'), t: 'Plus de place au bord des chemins', x: 'Tout ce qui touche un chemin est déjà bâti, et un terrain pris garde son usage. Tracez un chemin sur une terre libre, ou libérez une ou deux cases avec « Démolir » pour prolonger celui-ci.' },
   { id: 'eau', c: S => Prog.open(S, 'cat', 'res') && S.econ.out && (S.G.water < 1.02 || S.G.energy < 1.02), s: () => cat('Énergie & eau')(), t: 'L\'eau ou le courant manque', x: 'Sans eau ni électricité, les maisons se vident et les ateliers s\'arrêtent. Ajoutez un château d\'eau, une éolienne ou un champ solaire dans « Énergie & eau ».' },
-  { id: 'cash', c: S => Prog.open(S, 'pan', 'budget') && S.econ.out && S.econ.cash < 900 && S.econ.out.bal < 0, s: () => $('hud'), t: 'La caisse se vide', x: 'Vous dépensez plus que vous n\'encaissez. Trois issues : relever une recette, réduire une dépense, ou attirer des entreprises en ouvrant des zones d\'emploi. Les bâtiments publics coûtent chaque mois.' },
+  { id: 'cash', c: S => Prog.open(S, 'pan', 'budget') && S.econ.out && S.econ.cash < (S.pop < 400 ? 150 : 900) && S.econ.out.bal < 0, s: () => $('hud'), t: 'La caisse se vide', x: 'Vous dépensez plus que vous n\'encaissez. Trois issues : relever une recette, réduire une dépense, ou attirer des entreprises en ouvrant des zones d\'emploi. Les bâtiments publics coûtent chaque mois.' },
+  { id: 'avance', c: S => { const l = root.Pret.pret(S), q = root.Pret.of(S); return q && q.ouv && l && !(l.pause > 0) && l.left > 40 && S.econ.cash > Math.max(200, l.pay * 2.5) && S.econ.out && S.econ.out.bal - (S.econ.out.amort || 0) > -20; }, s: nav('dette'), t: 'Vous pouvez rendre plus tôt', x: 'La caisse se remplit. Dans « Dette et prêts », vous pouvez rembourser une partie de l\'emprunt en avance : moins d\'intérêts, et la dette finit plus vite. Rien ne vous y oblige, bâtir est aussi un bon usage.' },
   { id: 'cho', c: S => Prog.open(S, 'hud', 'u') && S.econ.out && S.econ.out.u > .13 && S.t > 3, s: () => $('dem'), t: 'Trop de bras, pas assez de postes', x: 'Le chômage grimpe. Ouvrez des zones de commerces, d\'ateliers ou de fermes selon ce que réclament les barres de demande.' },
   { id: 'nrj', c: S => Prog.open(S, 'fn', 'agenda') && S.agd.en < 45, s: () => $('jour'), t: 'Vous tirez sur la corde', x: 'Votre énergie baisse. Sous 35, chaque décision prend une heure de plus ; plus bas, le médecin s\'en mêle. Évitez les soirées, reposez-vous le dimanche, ou nommez un adjoint.' },
   { id: 'adj', c: S => Agd.seats(S) > S.agd.ad.length, s: nav('agenda'), t: 'Un poste d\'adjoint est à pourvoir', x: 'Dans « Agenda », onglet Équipe, choisissez quelqu\'un. Il tranchera des dossiers et vous représentera aux cérémonies pendant que vous gouvernez.' },

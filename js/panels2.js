@@ -32,7 +32,7 @@ P.INTRO = {
   budget: ['Essayez avant de signer', 'Bougez un curseur : le Cabinet calcule l\'effet probable avant que vous ne décidiez. Rien ne change tant que la réforme n\'est pas appliquée.'],
   eco: ['Le pouls de la cité', 'Regardez d\'abord le chômage et la demande. Une usine sans bras ou un quartier sans commerces se voit ici avant de se voir dans la rue.'],
   societe: ['Derrière les moyennes', 'Quatre familles vous ouvrent leur porte. Avant une réforme, regardez ce qu\'elle change chez elles : les moyennes ne disent pas tout.'],
-  dette: ['Emprunter, c\'est promettre', 'Le taux dépend de vos comptes et de votre passé. Un prêt bien employé se rembourse tout seul, un prêt de confort se paie longtemps.'],
+  get dette() { return Prog.open(U.S, 'fn', 'prets') ? ['Emprunter, c\'est promettre', 'Le taux dépend de vos comptes et de votre passé. Un prêt bien employé se rembourse tout seul, un prêt de confort se paie longtemps.'] : ['Votre premier emprunt', 'La cité n\'a presque rien en caisse : la Caisse de l\'Archipel avance une part de chaque chantier. Ici, vous voyez ce que vous devez, ce que vous rendez chaque mois, et ce que vous gagnez à rendre plus tôt.']; },
   voisins: ['Des rivales, pas des décors', 'Six cités jouent la même partie que vous. Elles achètent vos produits, attirent vos employeurs et se souviennent de vos gestes.'],
   cantons: ['Voir plus grand', 'Rattacher un canton donne des terres et des habitants, avec leurs attentes. Regardez leur satisfaction avant d\'en ajouter un autre.'],
   rue: ['La rue parle', 'Un mécontentement qui dure finit par défiler. Répondre tôt coûte moins cher que céder tard.'],

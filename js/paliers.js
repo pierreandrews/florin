@@ -27,7 +27,7 @@ D.PAL = [
   { id: 'loisirs', pop: 260, n: 'Le temps libre', ic: 'cult', d: 'Un marché couvert, une pension avec vue. On commence à venir vous voir pour le plaisir.', cat: ['cult'], zone: ['T'], dem: ['tourisme'], sli: ['fCulture'], l: ['Culture et loisirs', 'Hôtels et visiteurs'] },
   { id: 'bureaux', pop: 300, n: 'Travail et solidarité', ic: 'job', d: 'Des bureaux ouvrent, les salaires s\'écartent. Que doit-on garantir à ceux qui gagnent le moins ?', zone: ['B'], dem: ['bureaux'], sli: ['rsa', 'smic'], l: ['Bureaux', 'Revenu minimum', 'Salaire minimum'] },
   { id: 'relier', pop: 340, n: 'Relier', ic: 'trans', d: 'Les rues se remplissent aux heures de pointe. Avenues, rues piétonnes et trams changent la donne.', cat: ['trans'], route: [2, 3], l: ['Transports', 'Avenues et rues piétonnes'] },
-  { id: 'dette', pop: 380, si: S => S.econ.cash < 0, n: 'Emprunter', ic: 'dette', d: 'Les voisins et le marché peuvent vous avancer de l\'argent. Le taux dépendra de votre réputation.', pan: ['dette'], fn: ['prets'], l: ['Dette et prêts', 'Votre note de crédit'] },
+  { id: 'dette', pop: 380, si: S => (S.econ.cash < 0 || S.econ.debt > 1) && !(S.econ.pret && S.econ.pret.ouv), n: 'Emprunter', ic: 'dette', d: 'Les voisins et le marché peuvent vous avancer de l\'argent. Le taux dépendra de votre réputation.', pan: ['dette'], hud: ['dette'], fn: ['prets'], l: ['Dette et prêts', 'Votre note de crédit'] },
   { id: 'cantons', pop: 430, age: 2, n: 'S\'agrandir', ic: 'cantons', d: 'Les terres d\'à côté regardent vers vous. Un canton rattaché, c\'est de la place et des gens nouveaux.', pan: ['cantons'], sli: ['prog', 'is', 'constr', 'loyers', 'meubles'], l: ['Cantons', 'Impôt sur les sociétés', 'Règles du logement'] },
   { id: 'fetes', pop: 500, age: 2, n: 'La rue s\'exprime', ic: 'rue', d: 'Une vraie ville a ses jours fériés, ses assurances sociales, et des gens qui défilent quand ça ne va pas.', pan: ['rue'], sli: ['cot', 'chom', 'retr', 'soins', 'sejour'], fn: ['mouv'], l: ['Jours fériés', 'Manifestations', 'Protection sociale'] },
   { id: 'labo', pop: 600, age: 2, n: 'Le Laboratoire', ic: 'labo', d: 'Vos prévisions reposent sur des moyennes venues d\'ailleurs. Mesurez ce qui marche ici.', pan: ['labo'], sli: ['rd', 'subv'], l: ['Expériences', 'Aides à la recherche et à l\'investissement'] },
@@ -41,8 +41,9 @@ P.pal = id => D.PAL.find(q => q.id === id);
 const SRC = {}; for (const k of ['pan', 'cat', 'zone', 'route', 'dem', 'hud', 'sli', 'fn']) { SRC[k] = {}; for (const q of D.PAL) for (const x of q[k] || []) SRC[k][x] = q.id; }
 P.SRC = SRC; P.PAUSE = 8; P.PAUSEF = .8; // jours au moins entre deux paliers ; moins pendant la fondation
 
-/* Une fonction est-elle ouverte ? Sans palier ni âge connu, elle l'est toujours. */
-P.open = function (S, kind, id) { const q = S.prog; if (!q || q.libre) return true; const src = SRC[kind] && SRC[kind][id]; if (src) return !!(q.ouv && q.ouv[src]); return kind === 'sli' && P.SLI[id] ? q.age >= P.SLI[id] : true; };
+/* Une fonction est-elle ouverte ? Sans palier ni âge connu, elle l'est toujours. L'emprunt de fondation montre « Dette et prêts »
+   dès le premier jour ; les autres prêteurs (fn « prets ») attendent leur palier. */
+P.open = function (S, kind, id) { const q = S.prog; if (!q || q.libre) return true; if (id === 'dette' && (kind === 'pan' || kind === 'hud') && S.econ && S.econ.pret) return true; const src = SRC[kind] && SRC[kind][id]; if (src) return !!(q.ouv && q.ouv[src]); return kind === 'sli' && P.SLI[id] ? q.age >= P.SLI[id] : true; };
 const ok = (S, q) => q.si && q.si(S) && S.count('mairie') > 0 || S.pop >= (q.pop || 0) && (!q.bes || S.count(q.bes) > 0) && S.prog.age >= (q.age || 1) && (!q.mois || S.prog.age > q.age || S.t - S.prog.ageT >= q.mois);
 /* Quand cela s'ouvrira-t-il ? « à 130 habitants », « à l'âge « Le Bourg » » */
 P.quandPal = function (S, q) { return q.age > S.prog.age ? 'à l\'âge « ' + D.AGES[q.age].n + ' »' + (q.pop ? ', avec ' + q.pop + ' habitants' : '') : S.pop < q.pop ? 'à ' + q.pop + ' habitants' : q.bes && !S.count(q.bes) ? 'dès que la mairie sera bâtie' : 'bientôt'; };

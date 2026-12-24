@@ -15,6 +15,20 @@ Une terre vide, zéro habitant. Vous choisissez où poser la première maison. L
 
 D'autres suivent si elles trouvent un toit et de quoi vivre. En une semaine environ, le campement a ses champs, ses ateliers et sa mairie. Les chemins de terre deviennent alors des rues.
 
+## L'emprunt de fondation
+
+La cité commence avec peu d'argent : 260 à 700 kƒ selon le niveau. Pour bâtir, elle emprunte, puis elle rend.
+
+1. **On bâtit.** La Caisse de l'Archipel avance les trois quarts de chaque rue, terrain et bâtiment. Sous chaque prix, une barre montre la part payée par la caisse (vert) et la part empruntée (violet).
+2. **On s'installe.** Chaque famille et chaque entreprise achète son terrain. Cet argent fait baisser la dette.
+3. **On rembourse.** Rien à payer les premiers mois. Puis une somme fixe part chaque mois : les intérêts d'abord, le reste en capital.
+
+Une jauge en haut de l'écran dit ce que vous devez. « Dette et prêts » montre le détail : ce que contient la mensualité, ce que la cité gagne en face, ce que l'on économise à rendre plus tôt, et la date où tout sera payé. On y choisit aussi la part à emprunter : rien, la moitié ou les trois quarts.
+
+Comptez douze à quatorze mois de jeu pour tout rendre, un peu plus parfois au niveau Impitoyable. Il reste alors un petit bourg d'environ 230 habitants, avec une trentaine de maisons, ses champs, ses ateliers, sa mairie et son château d'eau. Si la caisse se vide, la Caisse accorde deux délais, puis un plan de sauvetage : on rembourse plus longtemps, et on garde de quoi bâtir de nouveau.
+
+Les parties commencées avant cette version gardent leur argent et n'ont pas cet emprunt.
+
 ## Qui s'installe, et pourquoi
 
 Vous réservez le terrain, les familles et les entreprises décident de venir. La première condition est la rue : **une rue ou un chemin à deux cases au plus, diagonales comprises**. Plus loin, rien ne se bâtit. Quand vous dessinez une zone, la partie claire est celle qui convient, et les cases trop éloignées sont orange. Un terrain sans rue devient gris, avec un panneau rouge.
@@ -35,7 +49,7 @@ Le reste arrive avec les habitants. Chaque palier ouvre une partie du jeu, avec 
 
 | Habitants | Ce qui s'ouvre |
 |---|---|
-| 0 | Chemins, maisons |
+| 0 | Chemins, maisons, emprunt de fondation |
 | 10 | Champs |
 | 26 | Ateliers |
 | 45 | Mairie |
@@ -50,7 +64,7 @@ Le reste arrive avec les habitants. Chaque palier ouvre une partie du jeu, avec 
 | 260 | Culture, loisirs, visiteurs |
 | 300 | Bureaux, revenu et salaire minimum |
 | 340 | Transports |
-| 380 | Dette et prêts |
+| 380 | Prêts des voisines et du marché |
 | 430, âge 2 | Cantons |
 | 500, âge 2 | Jours fériés, manifestations |
 | 600, âge 2 | Laboratoire |
@@ -128,6 +142,7 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `js/data.js` | Contenu : bâtiments, lois, partis, cantons, voisins, événements |
 | `js/rivaux.js` | Les six cités rivales : croissance, buts, coups, classement |
 | `js/nego.js` | Négociations, conférences et engagements |
+| `js/pret.js`, `js/emprunt.js` | Emprunt de fondation : calculs et affichage |
 | `js/paliers.js` | Ce qui s'ouvre, et quand |
 | `js/pourquoi.js` | Ce qui fait venir ou retient habitants et entreprises |
 | `js/lire.js` | Pause automatique pour lire |
@@ -148,7 +163,7 @@ Sur téléphone, un disque sert à marcher et des boutons remplacent les touches
 | `docs/MODELE.md` | Équations, calibration, sources, limites |
 | `tests/econ.test.js` | 33 vérifications : `node tests/econ.test.js` |
 | `tests/systemes.test.js` | 59 vérifications : `node tests/systemes.test.js` |
-| `tests/paliers.test.js` | 61 vérifications : `node tests/paliers.test.js` |
+| `tests/paliers.test.js` | 84 vérifications : `node tests/paliers.test.js` |
 | `tests/voisins.test.js` | 20 vérifications : `node tests/voisins.test.js` |
 
 Pour changer l'équilibre du jeu, commencez par `js/data.js` (niveaux `D.DIFF`, coûts, effets des lois) et le bloc `PRM` en tête de `js/econ.js`.

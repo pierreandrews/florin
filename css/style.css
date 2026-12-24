@@ -377,7 +377,7 @@ ul.cond{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}ul.cond li
   #top{left:8px;right:8px;top:8px;gap:8px;flex-wrap:wrap}#hud{order:3;width:100%;overflow-x:auto}#hud .opt:not([hidden]){display:flex}#hud .st{padding:5px 9px}
   #nav{left:0;right:0;bottom:0;top:auto;width:auto;display:flex;gap:1px;padding:4px;overflow-x:auto}#nav button{flex:none;width:44px;height:44px;margin:0}#nav button .ic{left:50%;top:50%;transform:translate(-50%,-50%)}#nav .lb{display:none}
   #panel{left:6px;right:6px;width:auto;top:120px;bottom:64px}#bas,body.pan #bas{left:50%;transform:translateX(-50%);bottom:66px;max-width:calc(100vw - 16px)}body.pan #bas{display:none}
-  #dr{width:220px;top:132px;right:8px}#vues{bottom:172px;right:8px}body:has(#aide:not(:empty)) #vues{display:none}#fiche{right:8px;left:8px;width:auto;bottom:66px}#cite b{font-size:17px}.voc{grid-template-columns:1fr}.herb{grid-template-columns:repeat(3,1fr)}#jour .jw{width:50px}#jour .jw span{display:none}.duo{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}
+  #dr{width:220px;top:132px;right:8px}#vues{bottom:172px;right:8px}body:has(#aide:not(:empty)) #vues,body:has(#items:not([hidden])) #vues{display:none}#fiche{right:8px;left:8px;width:auto;bottom:66px}#cite b{font-size:17px}.voc{grid-template-columns:1fr}.herb{grid-template-columns:repeat(3,1fr)}#jour .jw{width:50px}#jour .jw span{display:none}.duo{grid-template-columns:1fr}.hb{grid-template-columns:110px 1fr 60px}
 }
 @media (max-width:480px){#cite{flex:1;gap:7px;padding:5px 8px 5px 6px}#cite .ic{width:28px;height:28px}#cite b{overflow:hidden;text-overflow:ellipsis}#cite>div{min-width:0}#cite span{font-size:12px}#vit button{width:33px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -404,3 +404,13 @@ button.inv.on{box-shadow:0 0 0 3px #3fa66b}
 @media (prefers-reduced-motion:reduce){.st .arr{animation:none}}
 /* Sur téléphone, outil en main, la bulle d'aide se réduit à la consigne pour laisser voir la carte */
 #tuto.mini{padding:8px 12px}#tuto.mini .tth>:first-child,#tuto.mini .tth p{display:none}#tuto.mini h4{font-size:16px;margin:0}#tuto.mini .ttf{margin-top:6px}
+/* L'emprunt de fondation : qui paie quoi */
+.it .pq{display:block;height:5px;margin:3px 10px 0;background:#168A66;overflow:hidden}.it .pq[hidden]{display:none}.it .pq u{display:block;height:100%;margin-left:auto;background:#8a63d8}
+.leg{display:grid;gap:3px;margin-top:8px}.leg div{display:flex;align-items:center;gap:8px;font-size:13.5px}.leg i{width:12px;height:12px;flex:none}.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+ol.trois{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}ol.trois li{display:flex;gap:11px;align-items:center;background:#fff;box-shadow:0 0 0 2px var(--lin);padding:7px 11px;margin:0 2px}ol.trois b{display:block;font:700 15px/1.2 var(--pix)}ol.trois small{display:block;line-height:1.35}
+.box>ol.trois{margin:0}.box>ol.trois li{box-shadow:none;padding:2px 0;margin:0}
+.kp small+b+small,.kp b+small{color:var(--mut);font-size:12px}
+.row.av{flex-wrap:nowrap;margin-top:6px}.row.av .btn{flex:none;min-width:132px}.row.av small{line-height:1.3}
+.duo{margin-bottom:14px}.duo>.box{margin-bottom:0}.duo>.box dl.kv{margin-top:6px;font-size:13.5px;gap:3px 8px}
+dl.mots{margin:10px 0 0;display:grid;gap:7px}dl.mots dt{font-weight:700}dl.mots dd{margin:0;color:var(--mut)}
+.st .arr{color:#1f7a4a}

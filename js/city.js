@@ -5,7 +5,7 @@
 (function (root) {
 'use strict';
 const E = root.Econ || require('./econ.js'), D = root.Data || require('./data.js'); if (!D.LEX) require('./savoir.js');
-const Soc = root.Soc || require('./societe.js'), Riv = root.Riv || require('./rivaux.js'), Mec = root.Mec || require('./mecanismes.js'), Prog = root.Prog || require('./progres.js'), PAL = D.PAL || require('./paliers.js'), Dis = root.Dis || require('./discours.js'), Agd = root.Agd || require('./agenda.js'), Frq = root.Frq || require('./frasques.js'), Nego = root.Nego || require('./nego.js');
+const Soc = root.Soc || require('./societe.js'), Riv = root.Riv || require('./rivaux.js'), Mec = root.Mec || require('./mecanismes.js'), Prog = root.Prog || require('./progres.js'), PAL = D.PAL || require('./paliers.js'), Dis = root.Dis || require('./discours.js'), Pret = root.Pret || require('./pret.js'), Agd = root.Agd || require('./agenda.js'), Frq = root.Frq || require('./frasques.js'), Nego = root.Nego || require('./nego.js');
 const C = {}, W = C.W = 64, N = W * W, SUB = 4, HW = W * SUB;
 const clamp = E.clamp, I = (x, z) => z * W + x, IN = (x, z) => x >= 0 && z >= 0 && x < W && z < W;
 const hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + (c || 0) * 2147483647) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -178,10 +178,13 @@ function warm(S, sup) { // sup : village supposé, quand la carte est encore vid
   const compte = () => { S.G = C.aggregate(S); if (sup) { S.G.housing = sup.pop * 1.05; S.G.Kcap = Object.assign({}, sup.K); } }; compte(); let pop = S.G.housing * .95; S.econ = E.newState(pop, S.G.Kcap); S.econ.cash = 7000; const v = S.vitrine; if (!v) S.econ.A = [pop * .37, pop * .185, pop * .055]; // peu de diplômés dans un hameau : ils viendront avec l'école et les bureaux
   const save = S.t;
   for (let k = 0; k < 36; k++) { compte(); if (S.econ.out) S.econ.Ibac += Math.max(0, S.econ.out.bal) * (v ? 1.15 : .5); S.econ.file = 0; E.step(S.econ, S.G, S.P); const e = S.econ, n = S.pop, f = pop / n; e.J *= f; e.S *= f; e.A = e.A.map(a => a * f); e.cash = 7000; e.debt = 0; }
-  S.econ.t = 0; S.econ.credit = { score: 60, defaults: [], onTime: 0, missed: 0 }; S.econ.frontier = 1; S.econ.know = 0; S.t = save; S.econ.ref = null; S.hist = []; const f = C.dif(S); S.econ.cash = f.cash; S.econ.debt = f.debt * S.econ.gdpS * 12; S.econ.cred = f.cred; record(S);
+  S.econ.t = 0; S.econ.credit = { score: 60, defaults: [], onTime: 0, missed: 0 }; S.econ.frontier = 1; S.econ.know = 0; S.t = save; S.econ.ref = null; S.hist = []; const f = C.dif(S); S.econ.cash = S.fond ? f.cash : f.bourg[0]; S.econ.debt = S.fond ? 0 : f.bourg[1] * S.econ.gdpS * 12; S.econ.cred = f.cred; if (S.fond) Pret.init(S, f.pret); record(S); // terre vide : un petit apport et une ligne d'emprunt ; village d'essai : ses comptes d'avant
 }
 
 /* ---------- Construction ------------------------------------------------------------ */
+/* Pendant la fondation, la Caisse de l'Archipel avance une part de chaque chantier (pret.js) */
+C.paye = (S, cost, po) => Pret.paye(S, cost, po); C.peut = (S, cost) => Pret.peut(S, cost);
+C.preteur = id => id === Pret.ID ? { n: Pret.NOM, c: Pret.C } : D.CITIES[id];
 C.size = (id, r) => { const b = D.B[id]; return r % 2 ? [b.d, b.w] : [b.w, b.d]; };
 C.access = (S, x, z, w, d) => { w = w || 1; d = d || 1; for (let a = -2; a < w + 2; a++) for (let b = -2; b < d + 2; b++) { const X = x + a, Z = z + b; if (IN(X, Z) && S.road[I(X, Z)]) return true; } return false; };
 C.owned = (S, x, z) => IN(x, z) && S.cantons[S.T.canton[I(x, z)]].on;
@@ -202,7 +205,7 @@ C.place = function (S, id, x, z, free, rot) {
   const b = D.B[id], sq = b.w === b.d; let r = rot == null ? 0 : rot; const [w, d] = C.size(id, r); if (sq && rot == null) r = rotTo(S, x, z, w, d);
   for (let a = 0; a < w; a++) for (let c = 0; c < d; c++) { const i = I(x + a, z + c); if (S.bAt[i]) remove(S, S.bAt[i]); S.zone[i] = 0; S.tree[i] = 0; }
   const o = { id: S.bid++, t: id, x, z, w, d, r, s: Math.random(), b: C.now ? C.now() : -99 }; S.blds[o.id] = o; for (let a = 0; a < w; a++) for (let c = 0; c < d; c++) S.bAt[I(x + a, z + c)] = o.id;
-  if (!free) { C.fields(S); S.econ.cash -= b.cost; S.econ.Ibac += b.cost; S.stats.built++; const cn = S.cantons[S.T.canton[I(x, z)]]; if (cn.ask && cn.ask.b === id && cn.rep) { cn.rep.loy = Math.min(100, cn.rep.loy + 14); say(S, cn.rep.n + ' vous remercie : la promesse faite au canton est tenue.', 'pol'); cn.ask = null; } }
+  if (!free) { C.fields(S); C.paye(S, b.cost, 'bat'); S.econ.Ibac += b.cost; S.stats.built++; const cn = S.cantons[S.T.canton[I(x, z)]]; if (cn.ask && cn.ask.b === id && cn.rep) { cn.rep.loy = Math.min(100, cn.rep.loy + 14); say(S, cn.rep.n + ' vous remercie : la promesse faite au canton est tenue.', 'pol'); cn.ask = null; } }
   if (!free && S.dis) Dis.built(S, o); emit('built', o); return o;
 };
 function remove(S, id) { const o = S.blds[id]; if (!o) return; for (let a = 0; a < o.w; a++) for (let c = 0; c < o.d; c++) S.bAt[I(o.x + a, o.z + c)] = 0; delete S.blds[id]; }
@@ -214,15 +217,16 @@ C.bulldoze = function (S, x, z) {
    pour les zones, les rues, les équipements et les plantations, que le terrain soit bâti ou encore vide. */
 C.pris = (S, x, z) => { const i = IN(x, z) ? I(x, z) : -1; return i >= 0 && S.zone[i] ? (S.bAt[i] ? 'Terrain occupé : ' : 'Terrain réservé : ') + D.ZONES[S.zone[i]].n.toLowerCase() + '. Pour en changer, libérez-le avec « Démolir ».' : null; };
 C.canZone = (S, x, z, zi) => (!S.zone[I(x, z)] || S.zone[I(x, z)] === zi) && C.owned(S, x, z) && S.T.tile[I(x, z)] === 1 && !S.road[I(x, z)] && !(S.bAt[I(x, z)] && !S.blds[S.bAt[I(x, z)]].zt);
-C.setZone = function (S, x, z, zi) { const i = I(x, z); if (!C.canZone(S, x, z, zi) || S.zone[i] === zi) return 0; S.zone[i] = zi; S.tree[i] = 0; S.econ.cash -= D.ZONES[zi].cost; S.stats.zoned++; S._fields = 1; return D.ZONES[zi].cost; };
+C.setZone = function (S, x, z, zi) { const i = I(x, z); if (!C.canZone(S, x, z, zi) || S.zone[i] === zi) return 0; S.zone[i] = zi; S.tree[i] = 0; C.paye(S, D.ZONES[zi].cost, 'zone'); S.stats.zoned++; S._fields = 1; return D.ZONES[zi].cost; };
 C.canRoad = (S, x, z) => C.owned(S, x, z) && !S.zone[I(x, z)] && S.T.tile[I(x, z)] !== 3 && !(S.bAt[I(x, z)] && !S.blds[S.bAt[I(x, z)]].zt) && (S.T.tile[I(x, z)] !== 0 || S.T.sea !== null && bridgeable(S, x, z));
 /* Plus rien à bâtir : tout ce qui touche une rue est construit, et il ne reste aucune case libre à portée */
-C.sature = S => { for (let i = 0; i < W * W; i++) if (S.zone[i] && !S.bAt[i]) return false; for (let i = 0; i < W * W; i++) { const x = i % W, z = i / W | 0; if (!S.zone[i] && !S.bAt[i] && C.canZone(S, x, z, 1) && C.access(S, x, z)) return false; } return true; };
+C.sature = S => { let v = 0, n = 0; for (let i = 0; i < W * W; i++) if (S.zone[i]) { n++; if (!S.bAt[i]) v++; } if (v > n * .06) return false; // une poignée de terrains en attente ne compte pas
+  for (let i = 0; i < W * W; i++) { const x = i % W, z = i / W | 0; if (!S.zone[i] && !S.bAt[i] && C.canZone(S, x, z, 1) && C.access(S, x, z)) return false; } return true; };
 function bridgeable(S, x, z) { // pont : une rive à 3 cases au plus de chaque côté
   const land = (dx, dz) => { for (let k = 1; k <= 3; k++) if (IN(x + dx * k, z + dz * k) && S.T.tile[I(x + dx * k, z + dz * k)] === 1) return true; return false; }; return land(1, 0) && land(-1, 0) || land(0, 1) && land(0, -1);
 }
 C.roadCost = (S, x, z, t) => D.ROADS[t].cost * (S.T.tile[I(x, z)] !== 1 ? 6 : 1);
-C.setRoad = function (S, x, z, t) { const i = I(x, z); if (!C.canRoad(S, x, z) || S.road[i] === t) return 0; if (S.bAt[i]) remove(S, S.bAt[i]); const c = C.roadCost(S, x, z, t); S.zone[i] = 0; S.tree[i] = 0; S.road[i] = t; S.econ.cash -= c; S.econ.Ibac += c; S._fields = 1; return c; };
+C.setRoad = function (S, x, z, t) { const i = I(x, z); if (!C.canRoad(S, x, z) || S.road[i] === t) return 0; if (S.bAt[i]) remove(S, S.bAt[i]); const c = C.roadCost(S, x, z, t); S.zone[i] = 0; S.tree[i] = 0; S.road[i] = t; C.paye(S, c, 'route'); S.econ.Ibac += c; S._fields = 1; return c; };
 C.PLANTS = [{ k: 1, n: 'Chêne', cost: 4 }, { k: 3, n: 'Cerisier', cost: 7 }, { k: 4, n: 'Jacaranda', cost: 8 }, { k: 5, n: 'Mimosa', cost: 7 }, { k: 6, n: 'Sapin', cost: 4 }, { k: 20, n: 'Parterre fleuri', cost: 12 }, { k: 21, n: 'Prairie sauvage', cost: 5 }];
 C.canPlant = (S, x, z) => C.owned(S, x, z) && S.T.tile[I(x, z)] === 1 && !S.road[I(x, z)] && !S.bAt[I(x, z)] && !S.zone[I(x, z)];
 C.plant = function (S, x, z, k) { const i = I(x, z); if (!C.canPlant(S, x, z) || S.tree[i] === k) return 0; S.tree[i] = k; const c = C.PLANTS.concat(D.NEWPL).find(p => p.k === k).cost * (Prog.voc(S, 'villejardin') ? .5 : 1); S.econ.cash -= c; S.stats.planted++; S._fields = 1; return c; };
@@ -250,7 +254,7 @@ function grow(S, sector, d, days) {
   while (d < -.45 && a[sector] < -unit * 1.3 && guard++ < 3) { let w = null; for (let k = 0; k < 20; k++) { const ks = S._ids || (S._ids = Object.keys(S.blds)); const o = S.blds[pick(ks)]; if (o && o.zt && zi.includes(o.zI) && !o.ab && (!w || S.lv[I(o.x, o.z)] < S.lv[I(w.x, w.z)])) w = o; } if (!w) break; w.ab = 1; a[sector] += C.capOf(w) + unit; emit('dirty'); }
   if (isR && built) S.econ.Hinv = (S.econ.Hinv || 0) + built * E.PRM.Hcost;
 }
-function addZonedN(S, i, l) { S._ids = null; S._fields = 1; const o = addZoned(S, i, l); emit('built', o); return o; }
+function addZonedN(S, i, l) { S._ids = null; S._fields = 1; const o = addZoned(S, i, l), p = Pret.vendre(S, o); emit('built', o); if (p) emit('terrain', p, o); return o; }
 
 /* ---------- Champs spatiaux ----------------------------------------------------------------- */
 function splat(f, cx, cz, r, k, sat) { const R = Math.ceil(r); for (let z = Math.max(0, Math.floor(cz - R)); z <= Math.min(W - 1, cz + R); z++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, cx + R); x++) { const d = Math.hypot(x + .5 - cx, z + .5 - cz) / r; if (d >= 1) continue; const v = k * (1 - d * d); const i = I(x, z); f[i] = sat ? 1 - (1 - f[i]) * (1 - v) : f[i] + v; } }
@@ -304,13 +308,13 @@ C.advance = function (S, days) { // days : fraction de jour (30 jours par mois).
 function daily(S, d) {
   if (S.pop < 1) return; Soc.day(S, d); Mec.day(S, d); Prog.day(S, d); Agd.day(S, d); Dis.day(S, d); {
     if (S._fields || d % 10 === 0) { C.fields(S); S._fields = 0; }
-    S.G = C.aggregate(S); if (S.fond) outiller(S); const e = S.econ, prev = e.out, o = E.day(e, S.G, S.P, { eps: S.eps || 0 }); const dm = e.demand;
+    S.G = C.aggregate(S); if (S.fond) outiller(S); const e = S.econ, prev = e.out, du = Pret.avant(S), o = E.day(e, S.G, S.P, { eps: S.eps || 0 }); Pret.jour(S, du, o); const dm = e.demand;
     // Tant que commerces, hôtels ou bureaux n'ont pas de place au village, ceux qui veulent entreprendre se rabattent sur les ateliers et les champs
     const clos = ['commerce', 'bureaux', 'tourisme'].reduce((a, s) => a + (Prog.open(S, 'dem', s) ? 0 : Math.max(0, dm[s] || 0)), 0) * C.REPORT;
     if (S.fond) { const v = C.vivres(S) - S.pop; dm.R = S.G.housing - S.pop < 10 ? 1 : .3; dm.agri = v < 20 ? 1 : Math.min(dm.agri, .15); dm.indus = v < 12 ? .8 : Math.min(dm.indus, .3); } // les pionniers bâtissent eux-mêmes leurs maisons
     for (const s of ['R', 'agri', 'indus', 'commerce', 'bureaux', 'tourisme']) { const d0 = dm[s] || 0, d1 = clos && (s === 'agri' || s === 'indus') && d0 > -.3 ? Math.min(1.6, d0 + clos) : d0; (S.eff = S.eff || {})[s] = d1; if (!(S.fond && s === 'R')) grow(S, s, d1, 1); }
-    if (o.repaid) for (const id of o.repaid) say(S, 'Prêt de ' + D.CITIES[id].n + ' entièrement remboursé. Votre réputation en profite.', 'eco');
-    if (o.forced && !(prev && prev.forced) && !(S.fcd > S.t)) { S.fcd = S.t + 3; say(S, "Trésorerie à sec : emprunt d'urgence sur le marché.", 'warn'); } if (o.arrears && !(prev && prev.arrears)) say(S, 'Plus de crédit et plus de trésorerie : salaires et pensions sont versés en retard.', 'warn');
+    if (o.repaid) for (const id of o.repaid) say(S, 'Prêt de ' + C.preteur(id).n + ' entièrement remboursé. Votre réputation en profite.', 'eco');
+    if (o.forced && !(prev && prev.forced) && !(S.fcd > S.t) && !(Pret.pret(S) && Pret.pret(S).pause > 0)) { S.fcd = S.t + 3; say(S, "Trésorerie à sec : emprunt d'urgence sur le marché.", 'warn'); } if (o.arrears && !(prev && prev.arrears)) say(S, 'Plus de crédit et plus de trésorerie : salaires et pensions sont versés en retard.', 'warn');
   }
   if (d === 6) events(S); if (d === 11) { cantonStats(S); politics(S); } if (d === 16) diplomacy(S); if (d === 21) Riv.month(S); if (d === 23) Nego.month(S); quests(S); if (d === 25) advice(S);
   courrier(S); emit('day', S, d);
@@ -334,8 +338,8 @@ function month(S) {
   S.eps = (Math.random() + Math.random() + Math.random() - 1.5) * .012 * C.dif(S).vol; E.monthEnd(S.econ); S._fields = 1; const o = S.econ.out; record(S);
   if (S.laws.includes('regle') && o.balS < -.03) S.econ.sat = S.econ.sat.map(x => x - .5);
   // Insolvabilité : Métropolia prend la main sur les comptes
-  if ((o.debtR > 2.4 || (o.arrears || 0) > 5 * o.T) && !(S.tut > S.t)) { S.tut = S.t + 60; C.receivership(S); S.queue.push({ k: 'tutelle' }); emit('popup'); }
-  C.pxMonth(S); Soc.month(S); Mec.month(S); Prog.month(S); Agd.month(S); Frq.month(S); emit('month', S, o);
+  if ((o.debtR > 2.4 && !(Pret.of(S) && Pret.of(S).ouv) || (o.arrears || 0) > 5 * o.T) && !(S.tut > S.t)) { S.tut = S.t + 60; C.receivership(S); S.queue.push({ k: 'tutelle' }); emit('popup'); }
+  Pret.mois(S); C.pxMonth(S); Soc.month(S); Mec.month(S); Prog.month(S); Agd.month(S); Frq.month(S); emit('month', S, o);
 }
 function say(S, txt, k) { S.log.unshift({ t: S.t, txt, k: k || 'info' }); if (S.log.length > 80) S.log.pop(); emit('say', txt, k); }
 C.say = say;

@@ -196,14 +196,46 @@ Le principe suit Eaton et Gersovitz (1981) et Arellano (2008). La gradation selo
 
 Si la trésorerie est vide et le crédit fermé, salaires et pensions sont versés en retard. Une situation prolongée mène à la mise sous tutelle.
 
+### L'emprunt de fondation
+
+Une cité neuve a 260 à 700 kƒ en caisse. La Caisse de l'Archipel avance une part de chaque chantier : 0, la moitié ou les trois quarts (réglage de départ). Elle ne finance que ce qui dure : chemins et rues, terrains, bâtiments. Les plantes, l'entretien et les salaires se paient comptant. Le code est dans `js/pret.js`.
+
+| | Promenade | Équilibre | Exigeant | Impitoyable |
+|---|---|---|---|---|
+| Plafond | 2 400 kƒ | 2 400 kƒ | 2 400 kƒ | 2 000 kƒ |
+| Taux annuel | 4,5 % | 6,5 % | 8 % | 11 % |
+| Mois sans rien payer | 4 | 3 | 3 | 3 |
+| Mois de remboursement ensuite | 10 | 10 | 10 | 10 |
+
+La Caisse avance de l'argent pendant dix mois, de mars à décembre.
+
+**Intérêts et mensualité.** Les intérêts du mois valent *D · r / 12*, avec *D* la dette et *r* le taux annuel. Pendant le différé, ils s'ajoutent à la dette. Ensuite, la mensualité est constante : *M = D · i / (1 − (1 + i)^−n)*, avec *i = r / 12* et *n* le nombre de mois restants, six au moins. Elle paie les intérêts d'abord, le capital ensuite. Un nouvel emprunt peut la faire monter, elle ne redescend pas : rembourser d'avance raccourcit donc l'emprunt, sans frais. C'est le calcul financier usuel, vérifié dans les tests sur un cas connu (1 200 à 12 % sur 12 mois : 106,62 par mois).
+
+**Terrains vendus.** Quand quelqu'un s'installe, il achète sa parcelle, une seule fois par case. Prix : *base × indice des prix × (0,7 + 0,6 × valeur foncière)*, avec pour base 19 kƒ (maison), 56 (petit immeuble), 110 (tour), 30 (commerce), 42 (bureaux), 34 (atelier), 9 (champ), 38 (hôtel). La somme rembourse la dette, le surplus va en caisse. L'idée vient du financement des équipements par la hausse de valeur des sols : dans une ville de taille optimale, la rente foncière totale égale la dépense en biens publics (Arnott et Stiglitz, 1979, résumé vérifié ✓). Les prix sont des réglages de jeu.
+
+**Emprunter pour ce qui dure.** Le principe est celui des budgets locaux français : l'emprunt va à l'investissement, et le capital à rendre doit être couvert par des ressources propres (Code général des collectivités territoriales, art. L1612-4 ; fiches préfectorales consultées ✓ ; l'article semble modifié au 1er janvier 2026, la nouvelle version n'a pas été relue). L'argument d'équité entre générations est attribué à Musgrave (1959), d'après des sources secondaires.
+
+**Si la caisse se vide.** Deux fois, la Caisse repousse trois mensualités ; chaque fois le taux monte d'un point et la réputation de payeur perd 3 points. La troisième fois, un plan s'applique : un point de taux et 6 points de réputation en plus, mais la mensualité devient la moitié de ce que gagne la cité, et la moitié des terrains vendus lui revient. Tant que le palier « Emprunter » est fermé, un trou de caisse s'ajoute à cet emprunt, pas à une dette de marché, et la mise sous tutelle pour excès de dette ne s'applique pas. Ces règles sont des choix de jeu, pour qu'une erreur de départ se rattrape. Essai sur quatre parties où tout l'argent part en chemins inutiles : après un an à 8 habitants, la cité en compte environ 125 deux mois après avoir recommencé à ouvrir des terrains.
+
+**Calibration.** Quarante-huit parties simulées de deux ans, six par niveau et par façon de jouer. Mois nécessaires pour ne plus rien devoir, depuis la première maison :
+
+| | Promenade | Équilibre | Exigeant | Impitoyable |
+|---|---|---|---|---|
+| Sans rendre d'avance, médiane (étendue) | 12 (11 à 12) | 12 (11 à 14) | 14 (13 à 14) | 14 (12 à 17) |
+| En rendant d'avance dès 200 kƒ en caisse | 10 (10 à 11) | 13 (12 à 13) | 13 (12 à 14) | 14 (10 à 14) |
+| Dette la plus haute, médiane sans avance | 1 060 kƒ | 1 040 kƒ | 1 030 kƒ | 600 kƒ |
+| Intérêts payés, médiane sans avance | 30 kƒ | 31 kƒ | 57 kƒ | 35 kƒ |
+
+Au mois 14, douze autres parties comptent 220 à 255 habitants, 30 à 34 maisons, 35 à 53 champs, 13 à 20 ateliers, une mairie, au moins un parc et un château d'eau, et une école sauf au niveau Impitoyable. Toutes ont fini de rembourser. Rendre d'avance ne fait pas toujours finir plus tôt : cette mairie automatique continue d'emprunter tant que la ligne est ouverte.
+
 ### Niveaux de difficulté
 
 Les équations sont les mêmes partout. Seules les conditions changent.
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| Caisse de départ | 4,2 Mƒ | 3,2 Mƒ | 2,4 Mƒ | 1,7 Mƒ |
-| Emprunt de départ (% du PIB) | 0 | 0 | 15 | 40 |
+| Caisse de départ | 700 kƒ | 450 kƒ | 350 kƒ | 260 kƒ |
+| Emprunt de fondation, taux | 4,5 % | 6,5 % | 8 % | 11 % |
 | Ampleur des chocs | 0,6 | 0,85 | 1,15 | 1,6 |
 | Activité des rivales | 0,5 | 0,8 | 1,1 | 1,6 |
 | Dotation reçue | 1,6 | 1,2 | 1 | 0,6 |
@@ -358,20 +390,19 @@ Seize parties simulées de douze ans, quatre par niveau, depuis la terre vide, a
 
 | | Promenade | Équilibre | Exigeant | Impitoyable |
 |---|---|---|---|---|
-| La Ville | 3,1 | 3,3 | 3,3 | 3,6 |
-| La Cité | 4,8 | 4,8 | 4,6 | 5,3 |
-| La Métropole | 8,9 | 9,2 | 8,8 | 10,5 |
-| Habitants à l'an 12 | 3 300 à 4 800 | 2 800 à 5 100 | 2 100 à 4 900 | 2 800 à 3 600 |
-| Dette la plus haute en fin d'année (% du PIB) | 1 à 5 | 2 à 5 | 5 à 6 | 14 à 15 |
-| Négociations et conférences | 14 à 15 | 14 à 15 | 13 à 14 | 13 à 14 |
+| La Ville | 3,3 | 3,9 | 4,1 | 4,2 |
+| La Cité | 4,8 | 5,2 | 6,0 | 5,5 |
+| La Métropole | 9,0 | 9,7 | 10,3 | 10,1 |
+| Habitants à l'an 12 | 3 600 à 5 200 | 3 000 à 5 000 | 3 300 à 5 300 | 3 100 à 5 000 |
+| Négociations et conférences | 13 à 15 | 13 à 14 | 14 | 13 à 14 |
 
-Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 0,5, voisines 0,8, école 1,0, courrier 3,4, eau 5,5, comptes 7,0, commerces 8,9, santé 11, loisirs 14, bureaux 17, transports 20, dette 23, cantons 28, fêtes 35, laboratoire 44, Conseil 46, filières 47, grands projets 50. Pendant la fondation, en réservant des terrains à mesure, les champs s'ouvrent au bout d'un demi-jour, les ateliers vers le jour 2 et la mairie vers le jour 5. En temps réel, à la vitesse normale, le premier palier arrive environ une minute après la première maison.
+Mois médian d'ouverture des paliers, tous niveaux réunis : jardins 0,5, voisines 0,8, école 1,0, courrier 2,9, eau 5,3, comptes 7,3, commerces 9,6, santé 13, loisirs 18, prêts 22, bureaux 23, transports 27, cantons 36, fêtes 41, laboratoire 47, Conseil 52, filières 53, grands projets 56. Pendant la fondation, en réservant des terrains à mesure, les champs s'ouvrent au bout d'un demi-jour, les ateliers vers le jour 2 et la mairie vers le jour 5. En temps réel, à la vitesse normale, le premier palier arrive environ une minute après la première maison.
 
-Les seize parties ont atteint La Métropole en douze ans. Partir d'une terre vide ou d'un hameau de 84 habitants revient presque au même : la population médiane par niveau ne s'écarte pas de plus de 9 %, dans un sens ou dans l'autre.
+Les seize parties ont atteint La Métropole pendant ces douze ans, et aucune n'a été mise sous tutelle. Avec l'emprunt de fondation, les paliers du milieu arrivent plus tard qu'en version 6 : les transports au mois 27 au lieu de 20, par exemple. L'écart entre Exigeant et Impitoyable n'est pas significatif sur quatre parties.
 
 **Pause pour lire.** Durée du bandeau : 1,8 seconde, plus un tiers de seconde par mot, entre 3 et 9 secondes. C'est un réglage de jeu. Sur cinq parties simulées de huit ans, cela fait quatre à cinq bandeaux par mois de jeu, douze au plus.
 
-**Terrains réservés (réglage de jeu).** Une case prévue pour un usage refuse toute autre zone, rue, équipement ou plantation, qu'elle soit bâtie ou non. Il faut d'abord la libérer : rien à payer si elle est vide, 5 kƒ si elle est bâtie. La mairie automatique libère ainsi une vingtaine de cases en douze ans, surtout pour prolonger ses rues. Si elle ne démolit rien pour prolonger ses rues, la cité s'enferme : 360 à 1 700 habitants à l'an 12 dans huit parties. Le jeu donne donc un conseil lorsqu'il ne reste plus de place au bord des rues. L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
+**Terrains réservés (réglage de jeu).** Une case prévue pour un usage refuse toute autre zone, rue, équipement ou plantation, qu'elle soit bâtie ou non. Il faut d'abord la libérer : rien à payer si elle est vide, 5 kƒ si elle est bâtie. La mairie automatique libère ainsi une vingtaine de cases en douze ans, surtout pour prolonger ses rues. Si elle ne démolit rien pour prolonger ses rues, la cité s'enferme : 360 à 1 700 habitants à l'an 12 dans huit parties de la version 6. Le jeu donne donc un conseil lorsqu'il ne reste plus de place au bord des rues, même si quelques terrains réservés attendent encore (6 % au plus). L'écart entre niveaux est faible pour cette mairie, qui joue sans fatigue ni hésitation : une personne ira plus lentement, ou bien mieux.
 
 ## 14. Limites connues
 
@@ -395,7 +426,7 @@ La première suite contrôle 33 propriétés : concordance des PIB par la produc
 
 La seconde en contrôle 59 : agenda sans chevauchement, échéances, fatigue, adjoints, sauvegarde en plein rendez-vous, même résultat à toutes les vitesses, dix-huit cérémonies, promesses, mensonges, mécanismes lents, prix des travaux, cagnotte, et quatre parties automatiques de douze ans.
 
-La troisième en contrôle 61 : terre vide, premier palier en moins d'une journée, accord entre ce que dit le panneau « Qui s'installe, et pourquoi » et ce que fait le jeu, décompte de la pause pour lire, première maison, arrivée des familles, démolition et sauvegarde pendant la fondation, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties, terrains réservés qui gardent leur usage.
+La troisième en contrôle 84 : emprunt de fondation (partage, plafond, différé, mensualité, avance, délais, plan, sauvegarde), terre vide, premier palier en moins d'une journée, accord entre ce que dit le panneau « Qui s'installe, et pourquoi » et ce que fait le jeu, décompte de la pause pour lire, première maison, arrivée des familles, démolition et sauvegarde pendant la fondation, ordre des paliers, mécanismes endormis, organisation de la rencontre, anciennes parties, terrains réservés qui gardent leur usage.
 
 La quatrième en contrôle 20 : croissance des voisines selon vos choix, chaque sujet et chaque réponse de négociation, engagements tenus, rompus ou dénoncés, vote à cinq sur sept, fréquence des invitations, sauvegarde.
 
@@ -419,6 +450,8 @@ La quatrième en contrôle 20 : croissance des voisines selon vos choix, chaque 
 
 **Économie**
 
+- [Arnott et Stiglitz (1979), rente foncière et dépense publique](https://econpapers.repec.org/RePEc:oup:qjecon:v:93:y:1979:i:4:p:471-500.), résumé
+- [Équilibre réel des budgets locaux, fiche de la préfecture de l'Eure](https://www.eure.gouv.fr/contenu/telechargement/43189/278636/file/Fiche%206%20-%20L'%C3%A9quilibre%20r%C3%A9el.pdf)
 - [Combes, Duranton et Gobillon, chapitre NBER](https://nber.org/system/files/chapters/c7978/c7978.pdf) et [Banque de France, WP 939](https://www.banque-france.fr/system/files/2024-01/WP939.pdf)
 - [Bom et Ligthart (2014)](https://econpapers.repec.org/RePEc:bla:jecsur:v:28:y:2014:i:5:p:889-916)
 - [Heathcote, Storesletten et Violante](https://www.nber.org/papers/w19899.pdf)
